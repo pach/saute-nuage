@@ -1,6 +1,7 @@
 // Le vol : pilotage, énergie, figures, bonus et fin de partie. Aucun affichage ici.
 import { lerp, mod, clamp, st01, PI } from './outils.js';
 import { creerMonde, BONUS, MODES } from './monde.js';
+import { pilote, touche } from './gabarit.js';
 
 /** Les quatre crans de frein : profondeur, vitesse de virage. */
 export const CRANS = [
@@ -19,6 +20,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     ph: 'attente', mode, x: -610, h: 0, v: 0, vs: 0, vsb: 7, res: 0, tang: 0, th: 0, om: 0, bank: 0, b: 0, acc: 0, arme: true, gonf: 0, dep: 0, run: 0, sens: 1, cible: null, appui: 0,
     temps: 0, reel: 0, tl: 0, max: 0, dec: false, tdec: 0, rel: 0, ferme: 0, tacc: 0, deb: 1, msg: '', fin: null, orage: null, eclair: 0, proch: 1, avale: false, zd: 0, air: null,
     pts: 0, combo: 1, comboT: 0, plumes: 0, figures: 0, bulle: 0, vent: 0, aimant: 0, secours: 0, sauf: 0, hisse: null, gainPente: 0, tPente: 0,
+    zoom: 1.9, // tenu à jour par la caméra : le pilote dessiné occupe plus de place dans le monde quand elle recule
   };
   v.h = sol(v.x);
   const suivi = { ras: 0, rasOk: false, ress: 0, vite: 0, tours: 0, demi: -9, plafond: null, passe: null, enroule: 0 };
@@ -52,10 +54,10 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   }
 
   function ramasser(dt) {
-    const i = Math.floor(v.x / m.CL), port = v.aimant > 0 ? 130 : 21;
+    const i = Math.floor(v.x / m.CL), port = v.aimant > 0 ? 130 : 0, corps = pilote(v.zoom, v.deb).pied / v.zoom;
     for (let k = i - 1; k <= i + 1; k++) { const o = m.troncon(k);
-      for (const p of o.plumes) { if (p.pris) continue; const dx = v.x - p.x, dy = v.h + 8 - p.h, d = Math.hypot(dx, dy); if (d < 21) { p.pris = true; v.plumes += p.or ? 5 : 1; v.comboT = Math.max(v.comboT, 3.5); const g = (p.or ? 40 : 5) * v.combo; v.pts += g; dire('plume', { or: p.or, pts: g }); } else if (d < port) { const s = Math.min(1, dt * 7); p.x += dx * s; p.h += dy * s; } }
-      for (const b of o.ballons) if (!b.pris && Math.hypot(v.x - b.x, v.h + 6 - b.h) < 30) { b.pris = true; prendre(b.sorte); }
+      for (const p of o.plumes) { if (p.pris) continue; const dx = v.x - p.x, dy = v.h + corps - p.h, d = Math.hypot(dx, dy); if (touche(v, p.x - v.x, p.h - v.h, false)) { p.pris = true; v.plumes += p.or ? 5 : 1; v.comboT = Math.max(v.comboT, 3.5); const g = (p.or ? 40 : 5) * v.combo; v.pts += g; dire('plume', { or: p.or, pts: g }); } else if (d < port) { const s = Math.min(1, dt * 7); p.x += dx * s; p.h += dy * s; } }
+      for (const b of o.ballons) if (!b.pris && touche(v, b.x - v.x, b.h - v.h, true)) { b.pris = true; prendre(b.sorte); }
     }
   }
   function prendre(s) {

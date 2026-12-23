@@ -1,5 +1,6 @@
 // La scène : choisit quoi montrer et où. Tout passe par des images déjà prêtes.
 import { lerp, mod, clamp, st01, TAU, PI } from './outils.js';
+import { pilote as gabarit, echellePlume, echelleBallon } from './gabarit.js';
 
 export const HT = 360;
 const NPSI = 16, S0 = 15, COM = [0, .3, .65, 1], PIT = [-.4, -.2, 0, .18, .36];
@@ -23,8 +24,8 @@ export function creerScene(R, art) {
   const plein = (t, a) => R.img(t, 0, 0, t.w, t.h, 0, 0, W, HT, a);
   const bande = (t, off, y, z) => { const w = t.w * z; for (let x = -mod(off, w); x < W; x += w) R.img(t, 0, 0, t.w, t.h, x, y, w + .6, t.h * z); };
 
-  function camera(v, m, dt, menu) { const a = v.h - m.sol(v.x), zc = clamp(150 / Math.max(a, 1), .52, menu ? .8 : 1.9); cam.z += (zc - cam.z) * Math.min(1, dt * 1.7); cam.dir += (Math.cos(v.th) - cam.dir) * Math.min(1, dt * .9); if (!v.avale) cam.x += (v.x + cam.dir * W * (menu ? .24 : .17) / cam.z - cam.x) * Math.min(1, dt * 3.2); }
-  function caler(v, menu) { cam.x = v.x + W * (menu ? .24 : .1); cam.z = menu ? .7 : 1.9; cam.dir = 1; }
+  function camera(v, m, dt, menu) { const a = v.h - m.sol(v.x), zc = clamp(150 / Math.max(a, 1), .52, menu ? .8 : 1.9); cam.z += (zc - cam.z) * Math.min(1, dt * 1.7); v.zoom = cam.z; cam.dir += (Math.cos(v.th) - cam.dir) * Math.min(1, dt * .9); if (!v.avale) cam.x += (v.x + cam.dir * W * (menu ? .24 : .17) / cam.z - cam.x) * Math.min(1, dt * 3.2); }
+  function caler(v, menu) { cam.x = v.x + W * (menu ? .24 : .1); v.zoom = cam.z = menu ? .7 : 1.9; cam.dir = 1; }
 
   // la voile d'abord, le pilote par-dessus : deux jeux d'images qui se marient librement
   function aile(x, y, S, o, t, a = 1, seul = false) { const [k, mir] = choisir(o, t); for (const { vues, planches } of seul ? tenue.slice(1) : tenue) { const q = vues[k], z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); } }
@@ -44,7 +45,7 @@ export function creerScene(R, art) {
   function manche(m, x, h, L, t) { const X = sx(x); if (X < -60 || X > W + 60) return; const w = m.vent, f = Math.min(1, Math.abs(w) * 1.15), an = lerp(1.5, .1, f) + Math.sin(t * (3 + 5 * f) + x) * (.03 + .06 * f), Y = sy(m.sol(x) + h), s = w < 0 ? -1 : 1, l = L * cam.z; trait('manche', X, Y, X + s * Math.cos(an) * l, Y + Math.sin(an) * l, l * 18 / 44, 1); }
 
   function dessiner(jeu, t, { menu = false, detail = 2, jour = null } = {}) {
-    const { v, monde: m } = jeu, z = cam.z, a = Math.max(0, v.h - m.sol(v.x)), h = clamp((1.9 - z) / 1.38, 0, 1), S = lerp(15.5, 10.8, h), pied = lerp(1.25, 2.02, v.deb) * S, gy = lerp(212, 150, h); base = gy + a * z + pied + (v.h - a) * z;
+    const { v, monde: m } = jeu, z = cam.z, a = Math.max(0, v.h - m.sol(v.x)), { h, S, pied } = gabarit(z, v.deb), gy = lerp(212, 150, h); base = gy + a * z + pied + (v.h - a) * z;
     R.debut();
     // ciel, puis fondu vers l'orage ou l'heure suivante
     let sombre = 0; if (jour) { plein(im['ciel-' + jour.a], 1); if (jour.k > .01) plein(im['ciel-' + jour.b], jour.k); } else { sombre = st01(jeu.regle.orage - 12, jeu.regle.orage + 25, v.temps) * .55 + (v.orage == null ? 0 : .45 * st01(900, 200, v.x - v.orage)); if (sombre < .99) plein(im['ciel-midi'], 1); if (sombre > .01) plein(im['ciel-orage'], sombre); }
@@ -59,7 +60,7 @@ export function creerScene(R, art) {
     const vis = m.visibles.filter(q => { const X = sx(q.x); return q.k > .02 && X > -170 && X < W + 170 + 180 * z; }); // marge à droite : les colonnes penchent vers la gauche
     const air = () => { for (const q of vis) colonne(q, m, t, detail > 1 ? 7 : 4); for (const q of vis) { const X = sx(m.derive(q, q.plafond, t)), y = sy(q.plafond + 12), gros = .8 + .4 * q.vigueur; if (y < -30) continue; if (q.etat === 'meurt' && q.k < .5) obj('wi', X, y - 20, .7 * z + .3, .5 + q.k); else obj('cu', X, y, (.35 + .65 * q.k) * (.75 * z + .42) * gros); const an = t * 1.1 + q.ph, hb = 210 + 60 * Math.sin(t * .13 + q.ph); if (detail && q.k > .5) { const c = Math.cos(an); obj('buse' + (Math.abs(Math.sin(an)) > .7 ? 0 : c > 0 ? 1 : 2), sx(m.derive(q, hb, t)) + Math.sin(an) * q.r * z, sy(hb) + c * 5 * z, .5 * z + .22, 1, undefined, c < 0); } } };
     // plumes et ballons
-    if (!menu) for (let i = Math.floor((cam.x - g) / m.CL); i <= i1; i++) { const o = m.troncon(i); for (const p of o.plumes) { if (p.pris) continue; const X = sx(p.x), Y = sy(p.h); if (X > -20 && X < W + 20 && Y > -20 && Y < HT + 20) obj(p.or ? 'plume-or' : 'plume', X, Y + Math.sin(t * 3 + p.x) * 2, .42 * z + .42); } for (const b of o.ballons) { if (b.pris) continue; const X = sx(b.x), Y = sy(b.h) + Math.sin(t * 1.6 + b.ph) * 4; if (X > -40 && X < W + 40 && Y > -50 && Y < HT + 50) obj('b-' + b.sorte, X, Y, .5 * z + .5); } }
+    if (!menu) for (let i = Math.floor((cam.x - g) / m.CL); i <= i1; i++) { const o = m.troncon(i); for (const p of o.plumes) { if (p.pris) continue; const X = sx(p.x), Y = sy(p.h); if (X > -20 && X < W + 20 && Y > -20 && Y < HT + 20) obj(p.or ? 'plume-or' : 'plume', X, Y + Math.sin(t * 3 + p.x) * 2, echellePlume(z)); } for (const b of o.ballons) { if (b.pris) continue; const X = sx(b.x), Y = sy(b.h) + Math.sin(t * 1.6 + b.ph) * 4; if (X > -40 && X < W + 40 && Y > -50 && Y < HT + 50) obj('b-' + b.sorte, X, Y, echelleBallon(z)); } }
     const px = sx(v.x), py = sy(v.h) - pied, vol = v.ph === 'vol';
     if (vol || v.ph === 'treuil') { const gs = sy(m.sol(v.x)); obj('ombre', px, gs + 5 * z, .62 * z + .25, .24, [30, 45, 45]); }
     if (vol && !menu && a < 170 && Math.abs(v.om) < .5 && v.vs > 2) { const s = Math.cos(v.th) >= 0 ? 1 : -1; let x = v.x, y = v.h; for (let i = 0; i < 90 && y > m.sol(x); i++) { x += (s * v.v + m.vent * 10) * .16; y -= v.vs * .16; } obj('fleche', sx(x), sy(m.sol(x)) - 12, .8); }
