@@ -31,9 +31,9 @@ export function creerScene(R, art) {
 
   // colonne d'air : lueur et rubans ; elle pâlit quand elle s'épuise, et suit son noyau qui se promène
   function colonne(q, m, t, etapes) {
-    const X = h => sx(m.derive(q, h, t)), pas = q.plafond / 4, ge = O.colonne, fort = q.etat === 'vit' ? st01(0, 2.2, q.vie) : 0, y0 = m.sol(q.x), al = q.k;
+    const X = h => sx(m.derive(q, h, t)), N = 10, pas = q.plafond / N, ge = O.colonne, fort = q.etat === 'vit' ? st01(0, 2.2, q.vie) : 0, y0 = m.sol(q.x), al = q.k;
     const c = [lerp(214, 240, fort), lerp(190, 150, fort), lerp(165, 70, fort)], la = q.r * 1.5 * cam.z;
-    for (let i = 0; i < 4; i++) { const a = y0 + i * pas * .97, b = y0 + (i + 1) * pas * .97; if (sy(b) > HT || sy(a) < 0) continue; const v0 = 1 - (i + 1) / 4; R.biais(o1, ge[0], ge[1] + v0 * ge[3], ge[2], ge[3] / 4, X(b), sy(b), X(a), sy(a), la, al * .46, [255, 214, 140]); }
+    for (let i = 0; i < N; i++) { const a = y0 + i * pas * .97, b = y0 + (i + 1) * pas * .97; if (sy(b) > HT || sy(a) < 0) continue; const v0 = 1 - (i + 1) / N; R.biais(o1, ge[0], ge[1] + v0 * ge[3], ge[2], ge[3] / N, X(b), sy(b), X(a), sy(a), la, al * .46, [255, 214, 140]); }
     for (let i = 0; i < 7; i++) { const u0 = mod(t * .1 + i / 7, 1); let px = 0, py = 0; for (let s = 0; s <= etapes; s++) { const u = u0 - s * .021; if (u < 0) break; const h = y0 + u * (q.plafond - y0), an = u * 17 + i * 2.4, x = X(h) + Math.sin(an) * q.r * cam.z * (.3 + u * .5), y = sy(h) + Math.cos(an) * 3; if (s) trait('fil', px, py, x, y, 5 * (1 - s / (etapes + 2)), al * (.62 + .38 * Math.cos(an)) * Math.sin(PI * Math.min(1, u0)), c); px = x; py = y; } }
   }
 
