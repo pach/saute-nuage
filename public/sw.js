@@ -1,6 +1,6 @@
 // Jeu disponible sans connexion, avec la tenue de base ; les autres se gardent quand on les porte.
 // Une réserve par version, remplie d'un bloc : page, code et images vont toujours ensemble. publier.sh inscrit le numéro.
-const VERSION = 'dev', CACHE = 'saute-nuage-' + VERSION, BASE = ['./', 'style.css', 'manifest.webmanifest', ...['outils', 'rendu', 'monde', 'vol', 'scene', 'son', 'interface', 'hangar', 'comptoir', 'main'].map(n => `jeu/${n}.js`), 'img/index.json', 'img/icone-192.png'];
+const VERSION = 'dev', CACHE = 'saute-nuage-' + VERSION, BASE = ['./', 'style.css', 'manifest.webmanifest', ...['outils', 'rendu', 'monde', 'gabarit', 'vol', 'scene', 'son', 'interface', 'hangar', 'comptoir', 'main'].map(n => `jeu/${n}.js`), 'img/index.json', 'img/icone-192.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   if (VERSION === 'dev') return self.skipWaiting();
   const c = await caches.open(CACHE); await c.addAll(BASE.map(u => new Request(u, { cache: 'no-cache' }))); const ix = await (await c.match('img/index.json')).json();
