@@ -16,7 +16,7 @@ export function choisir(o, t) {
 }
 
 export function creerScene(R, art) {
-  const { im, objets: O, vues, planches } = art, cam = { x: -520, z: 1.9, dir: 1 }; let W = 780, X0 = 0, base = 0; const o1 = art.im.objets;
+  const { im, objets: O } = art, cam = { x: -520, z: 1.9, dir: 1 }; let W = 780, base = 0, tenue = []; const o1 = art.im.objets;
   const sx = x => W / 2 + (x - cam.x) * cam.z, sy = h => base - h * cam.z;
   const obj = (k, x, y, z = 1, a = 1, coul, mir) => { const q = O[k]; R.img(o1, q[0], q[1], q[2], q[3], x - q[4] * z, y - q[5] * z, q[6] * z, q[7] * z, a, mir, coul); };
   const rect = (x, y, w, h, coul, a = 1) => { const q = O.blanc; R.img(o1, q[0] + 4, q[1] + 4, 4, 4, x, y, w, h, a, false, coul); };
@@ -27,7 +27,8 @@ export function creerScene(R, art) {
   function camera(v, m, dt, menu) { const a = v.h - m.sol(v.x), zc = clamp(150 / Math.max(a, 1), .52, menu ? .8 : 1.9); cam.z += (zc - cam.z) * Math.min(1, dt * 1.7); cam.dir += (Math.cos(v.th) - cam.dir) * Math.min(1, dt * .9); if (!v.avale) cam.x += (v.x + cam.dir * W * (menu ? .24 : .17) / cam.z - cam.x) * Math.min(1, dt * 3.2); }
   function caler(v, menu) { cam.x = v.x + W * (menu ? .24 : .1); cam.z = menu ? .7 : 1.9; cam.dir = 1; }
 
-  function aile(x, y, S, o, t, a = 1) { const [k, mir] = choisir(o, t), q = vues[k], z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); }
+  // la voile d'abord, le pilote par-dessus : deux jeux d'images qui se marient librement
+  function aile(x, y, S, o, t, a = 1) { const [k, mir] = choisir(o, t); for (const { vues, planches } of tenue) { const q = vues[k], z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); } }
 
   // colonne d'air : lueur et rubans ; elle pâlit quand elle s'épuise, et suit son noyau qui se promène
   function colonne(q, m, t, etapes) {
@@ -75,5 +76,5 @@ export function creerScene(R, art) {
     for (let i = 0; i < 46; i++) { const x = X + 70 - mod(Math.sin(i * 12.99) * 43758.5, 420), y = 110 + mod(Math.sin(i * 78.23) * 9631.7 + t * 520, 270); if (x > -10) trait('fil', x, y, x - 7, y + 20, 2, .45 * st01(X + 90, X - 20, x), [213, 220, 240]); }
     obj('cb', X - 300, 176, 1.5); obj('cb', X - 90 + Math.sin(t * .7) * 3, 158, 1.35); if (e > .35) obj('eclair', X - 60 - mod(Math.floor(v.orage) * 7, 90), 206, 1, e);
   }
-  return { camera, caler, dessiner, largeur(w) { W = w; }, cam, ecran: (x, h) => [sx(x), sy(h)] };
+  return { camera, caler, dessiner, habiller(t) { tenue = t; }, largeur(w) { W = w; }, cam, ecran: (x, h) => [sx(x), sy(h)] };
 }

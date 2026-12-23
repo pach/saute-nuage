@@ -5,6 +5,8 @@ import { creerScene, HT } from './scene.js';
 import { creerVol } from './vol.js';
 import * as son from './son.js';
 import * as ui from './interface.js';
+import * as hangar from './hangar.js';
+import * as comptoir from './comptoir.js';
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
 let ix, R, scene, jeu, etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
@@ -18,14 +20,30 @@ async function image(nom, reduire) {
   if (!reduire) return i; const e = document.createElement('canvas'); e.width = i.width >> 1; e.height = i.height >> 1; const x = e.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, e.width, e.height); i.close?.(); return e;
 }
 async function monter() {
-  R = creerRendu(ecranJeu, Q.has('2d')); const petit = leger(), im = {}, planches = [], noms = [...Object.keys(ix.images), 'objets', ...Array.from({ length: ix.voile.planches }, (_, i) => 'voile-' + i)]; let n = 0;
+  R = creerRendu(ecranJeu, Q.has('2d')); const petit = leger(), im = {}, noms = [...Object.keys(ix.images), 'objets']; let n = 0;
   const poser = async nom => {
     const i = await image(nom, petit), k = petit ? 2 : 1, d = ix.images[nom], t = R.texture(i, d ? d.w : i.width * k, d ? d.h : i.height * k); if (d) { t.ox = d.ox; t.oy = d.oy; }
-    if (nom.startsWith('voile-')) planches[+nom.slice(6)] = t; else im[nom] = t; if (R.genre === 'WebGL') i.close?.(); avance(.1 + .9 * ++n / noms.length, n > noms.length * .6 ? 'Je déplie la voile' : 'Je dessine les montagnes');
+    im[nom] = t; if (R.genre === 'WebGL') i.close?.(); avance(.1 + .7 * ++n / noms.length, 'Je dessine les montagnes');
   };
   const file = noms.slice(); await Promise.all([1, 2, 3].map(async () => { while (file.length) await poser(file.shift()); })); // trois à la fois : la mémoire des petits téléphones reste sage
-  scene = creerScene(R, { im, objets: ix.objets, vues: ix.voile.vues, planches }); taille(); if (jeu) scene.caler(jeu.v, etat !== 'jeu');
+  const s = creerScene(R, { im, objets: ix.objets }); avance(.82, 'Je déplie la voile'); garderobe = {}; await habiller(hangar.porte(), s).catch(() => habiller(hangar.BASE, s)); // sans réseau, la voile de base est toujours là
+  scene = s; taille(); if (jeu) scene.caler(jeu.v, etat !== 'jeu');
 }
+
+// ---- tenue : seuls la voile et le pilote portés sont en mémoire
+let garderobe = {}, demande = 0;
+const planchesDe = p => ({ voile: Array.from({ length: ix.voiles[p.voile].planches }, (_, i) => `voile-${p.voile}-${i}`), pilote: Array.from({ length: ix.pilotes[p.pilote].planches }, (_, i) => `pilote-${p.pilote}-${i}`) });
+async function habiller(p, s = scene) {
+  const n = ++demande, rendu = R, petit = leger(), k = petit ? 2 : 1, noms = planchesDe(p), cle = { voile: p.voile + '/' + p.couleur, pilote: p.pilote }, neuf = {};
+  const jeter = l => l?.forEach(t => rendu.liberer(t));
+  try {
+    for (const r of ['voile', 'pilote']) { if (garderobe[r]?.cle === cle[r]) continue; const l = []; neuf[r] = { cle: cle[r], planches: l, vues: ix[r + 's'][p[r]].vues };
+      for (const nom of noms[r]) { let i = await image(nom, petit); if (n !== demande) return; if (r === 'voile' && p.couleur !== 'lagon') { let e = i; if (!(e instanceof HTMLCanvasElement)) { e = document.createElement('canvas'); e.width = i.width; e.height = i.height; e.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0); i.close?.(); } i = hangar.teindre(e, p.couleur); } l.push(rendu.texture(i, i.width * k, i.height * k)); if (rendu.genre === 'WebGL') i.close?.(); } }
+    if (n !== demande || rendu !== R) return; for (const r in neuf) { jeter(garderobe[r]?.planches); garderobe[r] = neuf[r]; delete neuf[r]; } s.habiller([garderobe.voile, garderobe.pilote]);
+  } finally { for (const r in neuf) jeter(neuf[r].planches); }
+}
+/** Les plumes ramassées rejoignent la bourse, même si le vol finit mal. */
+function encaisser() { if (!jeu) return; hangar.gagner(jeu.v.plumes - (jeu.paye || 0)); jeu.paye = jeu.v.plumes; }
 
 // ---- taille et qualité : la résolution baisse d'elle-même quand le téléphone peine
 const NIV = [2, 1.5, 1.1, .8, .6]; let niv = 0, detail = 2, bride = 1;
@@ -49,9 +67,9 @@ const DIT = {
 const dire = (k, d) => DIT[k]?.(d);
 
 // ---- écrans
-function accueil() { etat = 'accueil'; son.taire(); relacher(); jeu = creerVol(ix, 'balade', 4, () => {}); Object.assign(jeu.v, { ph: 'vol', x: 500, h: 230, v: 40, deb: 0, gonf: 1 }); scene.caler(jeu.v, true); ui.montrerRecords(); ui.ecran('accueil'); }
-function lancer(m) { mode = m; son.ouvrir(); pleinEcran(); jeu = creerVol(ix, m, m === 'arcade' ? 1 + Math.floor(Math.random() * 9999) : 1 + Math.floor(Math.random() * 9999), dire); scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille(); }
-function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; son.taire(); relacher(); ui.ecran('pause'); }
+function accueil() { encaisser(); comptoir.compter(); etat = 'accueil'; son.taire(); relacher(); jeu = creerVol(ix, 'balade', 4, () => {}); Object.assign(jeu.v, { ph: 'vol', x: 500, h: 230, v: 40, deb: 0, gonf: 1 }); scene.caler(jeu.v, true); ui.montrerRecords(); ui.ecran('accueil'); }
+function lancer(m) { encaisser(); mode = m; son.ouvrir(); pleinEcran(); jeu = creerVol(ix, m, m === 'arcade' ? 1 + Math.floor(Math.random() * 9999) : 1 + Math.floor(Math.random() * 9999), dire, hangar.AILES[hangar.porte().voile]); scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille(); }
+function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; encaisser(); son.taire(); relacher(); ui.ecran('pause'); }
 function reprendre() { if (etat !== 'pause') return; son.ouvrir(); etat = 'jeu'; ui.ecran('jeu'); veille(); }
 function rejouer() { if (mode === 'arcade') return lancer(mode); son.ouvrir(); jeu.treuiller(); finVue = false; ui.cran(0); ui.ecran('jeu'); }
 function pleinEcran() { if (!toucher || document.fullscreenElement || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) return; document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
@@ -87,7 +105,7 @@ function boucle(ms) {
   if (['accueil', 'jeu'].includes(etat)) { let reste = Math.min(.1, reel / 1000); while (reste > 0) { const d = Math.min(reste, 1 / 45); avancer(d); reste -= d; } } // jeu juste même à 15 images par seconde
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   scene.dessiner(jeu, T, { menu: etat === 'accueil', detail, jour: mode === 'balade' || etat === 'accueil' ? jourDe(etat === 'accueil' ? T : jeu.v.reel) : null });
-  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : 1.3)) { finVue = true; relacher(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
+  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : 1.3)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
   const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
   if (reel < 500) mesurer(reel, cout);
 }
@@ -97,6 +115,7 @@ function appliquer() { document.body.dataset.mains = reglages.mains; son.regler(
 for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-fps', 'fps']]) { $(id).checked = reglages[k]; $(id).onchange = e => { reglages[k] = e.target.checked; appliquer(); }; }
 $('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); }; $('r-bride').onchange = e => { bride = +e.target.value; qualite(); taille(); };
 const ouvrir = n => { etat = etat === 'accueil' ? 'accueil' : etat; ui.ecran(n); };
+$('b-hangar').onclick = () => { comptoir.ouvrir(); ouvrir('hangar'); }; $('quitter-hangar').onclick = () => { comptoir.fermer(); ui.ecran('accueil'); };
 $('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; ouvrir('reglages'); };
 document.querySelectorAll('.retour').forEach(b => b.onclick = () => ui.ecran('accueil')); document.querySelectorAll('.menu').forEach(b => b.onclick = accueil);
 $('m-arcade').onclick = () => lancer('arcade'); $('m-balade').onclick = () => lancer('balade'); $('b-pause').onclick = pause; $('reprendre').onclick = reprendre; $('recommencer').onclick = () => lancer(mode); $('rejouer').onclick = rejouer;
@@ -104,14 +123,17 @@ $('recharger').onclick = async () => { try { for (const k of await caches.keys()
 let invite = null; const installe = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone; $('b-installer').hidden = installe;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; }); addEventListener('appinstalled', () => { $('b-installer').hidden = true; $('conseil').textContent = 'Installé. Tu peux lancer le jeu depuis l’écran d’accueil.'; });
 $('b-installer').onclick = async () => { if (invite) { const i = invite; invite = null; await i.prompt(); return; } $('conseil').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : !isSecureContext ? 'Le téléphone refuse l’installation depuis une adresse sans https.' : 'Ouvre le menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'; };
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); son.taire(); } }); addEventListener('resize', taille);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (etat === 'jeu') encaisser(); pause(); son.taire(); } }); addEventListener('resize', taille);
 ecranJeu.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); scene = null; }); ecranJeu.addEventListener('webglcontextrestored', () => monter().catch(echec)); // Android reprend la mémoire graphique en arrière-plan
 const echec = e => { console.error(e); $('attente').classList.remove('fini'); $('quoi').textContent = 'Le chargement a échoué. Vérifie la connexion, puis touche l’écran.'; $('attente').onclick = () => location.reload(); };
 
 async function demarrer() {
-  appliquer(); qualite(); avance(.03); const r = await fetch('img/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`);
+  appliquer(); qualite(); avance(.03); const r = await fetch('img/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
   await monter(); accueil(); $('attente').classList.add('fini'); requestAnimationFrame(boucle);
+  // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
+  const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...p.voile, ...p.pilote]) fetch(`img/${n}.webp?v=${ix.v}`).catch(() => {}); };
+  if (isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', retenir);
   if (isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('hors connexion indisponible', e));
 }
-window.__jeu = { get jeu() { return jeu; }, get etat() { return etat; }, get scene() { return scene; }, get R() { return R; }, get niv() { return niv; }, get ix() { return ix; }, avancer, lancer, creerVol, dessiner: o => scene.dessiner(jeu, T, { detail, ...o }) };
+window.__jeu = { hangar, get jeu() { return jeu; }, get etat() { return etat; }, get scene() { return scene; }, get R() { return R; }, get niv() { return niv; }, get ix() { return ix; }, avancer, lancer, creerVol, dessiner: o => scene.dessiner(jeu, T, { detail, ...o }) };
 demarrer().catch(echec);
