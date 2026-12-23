@@ -86,3 +86,4 @@ nav{display:flex;gap:8px}nav button{flex:1;padding:6px 4px;font-size:14px;min-he
 @media (max-height:310px){#hangar{top:4px;bottom:4px;padding:6px 10px}#acheter{min-height:40px;padding-block:4px}#fiche{font-size:13px;line-height:1.15;gap:4px 14px}#fiche h2{font-size:17px}#notes{gap:0;font-size:12px}#fin-bourse i{display:none}}
 #etal::-webkit-scrollbar{display:none}#etal[data-rayon=couleur] .article{flex-basis:50px}
 @media (max-height:310px){#etal{min-height:54px;flex-basis:54px}.article{gap:0;padding-block:2px}}
+#annonces .longue{top:32px;animation-duration:3s;white-space:normal;width:max-content;max-width:88vw;text-align:center}

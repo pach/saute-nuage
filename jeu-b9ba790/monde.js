@@ -38,8 +38,9 @@ export function creerMonde(ix, regle, graine) {
     if (n < 0) return null; let q = thermiques.get(n); if (q !== undefined) return q; const s = SOURCES[type(n * 300 + 1)]; if (!s) { thermiques.set(n, null); return null; }
     const r = hasard(graine + n * 31), u = r(); /* vigueur : un thermique fort monte plus haut et porte un plus gros nuage */ q = { n, x: n * 300 + s[2], y0: sol(n * 300 + s[2]), vigueur: u, plafond: lerp(...PLAFONDS, u) + (s[0] - 56) * 1.5, f: s[0] * (.88 + u * .24), r: s[1] * regle.rayon, k: 0, vie: 0, etat: 'dort', att: 0, ph: r() * TAU, w: .5 + r() * .22, alea: r() }; thermiques.set(n, q); return q;
   }
-  // le vent couche les thermiques dans son sens
-  const derive = (q, h, t) => q.x + Math.max(0, h - q.y0) * vent * .34 + Math.sin(t * q.w + q.ph) * regle.noyau * clamp(h / 130, .15, 1); // le noyau se promène : il faut le suivre
+  // le vent couche les thermiques dans son sens et les fait onduler : l'onde monte avec l'air, et s'apaise sous le nuage
+  const ONDE = 24, onde = (q, d, h, t) => ONDE * vent * st01(15, 150, d) * (1 - .6 * st01(q.plafond - 100, q.plafond, h)) * Math.sin(d * .028 - t * .9 + q.ph);
+  const derive = (q, h, t) => q.x + Math.max(0, h - q.y0) * vent * .34 + onde(q, h - q.y0, h, t) + Math.sin(t * q.w + q.ph) * regle.noyau * clamp(h / 130, .15, 1); // le noyau se promène : il faut le suivre
   function maj(dt, x, t, h = 0) {
     visibles.length = 0; const a = Math.floor((x - 1000) / 300), b = Math.floor((x + 1500) / 300);
     for (let n = Math.max(0, a); n <= b; n++) { const q = thermique(n); if (!q) continue; visibles.push(q); const d = Math.abs(derive(q, h, t) - x);

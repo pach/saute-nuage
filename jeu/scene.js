@@ -27,13 +27,13 @@ export function creerScene(R, art) {
   function caler(v, menu) { cam.x = v.x + W * (menu ? .24 : .1); cam.z = menu ? .7 : 1.9; cam.dir = 1; }
 
   // la voile d'abord, le pilote par-dessus : deux jeux d'images qui se marient librement
-  function aile(x, y, S, o, t, a = 1) { const [k, mir] = choisir(o, t); for (const { vues, planches } of tenue) { const q = vues[k], z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); } }
+  function aile(x, y, S, o, t, a = 1, seul = false) { const [k, mir] = choisir(o, t); for (const { vues, planches } of seul ? tenue.slice(1) : tenue) { const q = vues[k], z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); } }
 
   // colonne d'air : lueur et rubans ; elle pâlit quand elle s'épuise, et suit son noyau qui se promène
   function colonne(q, m, t, etapes) {
-    const X = h => sx(m.derive(q, h, t)), pas = q.plafond / 4, ge = O.colonne, fort = q.etat === 'vit' ? st01(0, 2.2, q.vie) : 0, y0 = m.sol(q.x), al = q.k;
+    const X = h => sx(m.derive(q, h, t)), N = 10, pas = q.plafond / N, ge = O.colonne, fort = q.etat === 'vit' ? st01(0, 2.2, q.vie) : 0, y0 = m.sol(q.x), al = q.k;
     const c = [lerp(214, 240, fort), lerp(190, 150, fort), lerp(165, 70, fort)], la = q.r * 1.5 * cam.z;
-    for (let i = 0; i < 4; i++) { const a = y0 + i * pas * .97, b = y0 + (i + 1) * pas * .97; if (sy(b) > HT || sy(a) < 0) continue; const v0 = 1 - (i + 1) / 4; R.biais(o1, ge[0], ge[1] + v0 * ge[3], ge[2], ge[3] / 4, X(b), sy(b), X(a), sy(a), la, al * .46, [255, 214, 140]); }
+    for (let i = 0; i < N; i++) { const a = y0 + i * pas * .97, b = y0 + (i + 1) * pas * .97; if (sy(b) > HT || sy(a) < 0) continue; const v0 = 1 - (i + 1) / N; R.biais(o1, ge[0], ge[1] + v0 * ge[3], ge[2], ge[3] / N, X(b), sy(b), X(a), sy(a), la, al * .46, [255, 214, 140]); }
     for (let i = 0; i < 7; i++) { const u0 = mod(t * .1 + i / 7, 1); let px = 0, py = 0; for (let s = 0; s <= etapes; s++) { const u = u0 - s * .021; if (u < 0) break; const h = y0 + u * (q.plafond - y0), an = u * 17 + i * 2.4, x = X(h) + Math.sin(an) * q.r * cam.z * (.3 + u * .5), y = sy(h) + Math.cos(an) * 3; if (s) trait('fil', px, py, x, y, 5 * (1 - s / (etapes + 2)), al * (.62 + .38 * Math.cos(an)) * Math.sin(PI * Math.min(1, u0)), c); px = x; py = y; } }
   }
 
@@ -67,7 +67,9 @@ export function creerScene(R, art) {
 
     const sol = !vol && !v.avale, pose = v.ph === 'pose', psi = v.th + .55 * Math.cos(v.th);
     const o = { psi, bank: v.bank, b: v.b, acc: sol ? 0 : v.acc, deb: v.deb, cour: v.v > 5 && sol && v.ph !== 'treuil' && !v.fin, sol: v.avale ? 0 : pose ? st01(.35, 1.9, v.tl) : v.ph === 'crash' ? st01(0, 1, v.tl) : sol ? 1 - st01(0, 1, v.gonf) : 0, joie: pose && v.tl > 2.1, stall: v.dec && !sol, fold: v.ferme > 0 && !sol, pitch: v.ph === 'tempo' || v.ph === 'rate' ? v.dep * .45 : v.tang, pas: v.run };
-    const pilote = () => { if (v.bulle > 0) obj('halo', px, py - S * 2, 2.1, .5 * Math.min(1, v.bulle), [255, 170, 80]); if (v.aimant > 0) obj('halo', px, py - S, 2.4 + .2 * Math.sin(t * 6), .3, [170, 130, 240]); aile(px, py + v.zd * .05, S * (1 + v.zd * .0015), o, t, v.sauf > 0 && Math.sin(t * 24) < -.2 ? .45 : 1); };
+    const pilote = () => { if (v.bulle > 0) obj('halo', px, py - S * 2, 2.1, .5 * Math.min(1, v.bulle), [255, 170, 80]); if (v.aimant > 0) obj('halo', px, py - S, 2.4 + .2 * Math.sin(t * 6), .3, [170, 130, 240]); const sv = v.sauf > 0 && vol ? Math.min(st01(2.5, 2.25, v.sauf), st01(0, .3, v.sauf)) : 0; // le secours s'ouvre, puis l'aile reprend
+      if (sv) { const q = im.secours, e = S * .062, l = e * (.35 + .65 * sv); R.img(q, 0, 0, q.w, q.h, px + Math.sin(t * 5) * 2 - q.ox * l, py - S * .7 - q.oy * e * sv, q.w * l, q.h * e * sv); }
+      aile(px, py + v.zd * .05, S * (1 + v.zd * .0015), sv ? { psi: .55 * (Math.cos(v.th) < 0 ? -1 : 1) + (Math.cos(v.th) < 0 ? PI : 0), b: 0, pitch: 0 } : o, t, 1, sv > .3); };
     if (v.zd > 0 || !vol) { air(); pilote(); } else { pilote(); air(); }
     if (v.orage != null) front(sx(v.orage), t, v);
     if (vol && (v.v > 78 * jeu.aile.v || v.vent > 0)) { const k = v.vent > 0 ? 1 : st01(78, 104, v.v / jeu.aile.v), s = Math.cos(v.th) >= 0 ? 1 : -1; for (let i = 0; i < 9; i++) { const u = mod(t * (1.5 + i % 3 * .35) + i * .37, 1), x = W / 2 + s * (W * .55 - u * W * 1.1), y = 40 + mod(i * 73, 250); trait('fil', x, y, x + s * (30 + i % 4 * 14), y, 3, .55 * k * Math.sin(u * PI), [255, 254, 248]); } }
