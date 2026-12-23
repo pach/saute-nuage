@@ -32,7 +32,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   const km = () => Math.max(0, v.max) / 400, distance = () => Math.round(km() * 100);
 
   function finir(ok, titre, txt, bonus = 0) {
-    if (!ok && v.ph === 'vol' && !v.avale && v.secours) { v.secours = 0; v.sauf = 2.5; v.dec = false; v.ferme = 0; v.tdec = 0; v.h = Math.max(v.h, sol(v.x) + 4); v.vsb = -95; v.vs = -95; v.v = 55; cmd.frein = 0; dire('secours'); return; }
+    if (!ok && v.ph === 'vol' && !v.avale && v.secours) { v.secours = 0; v.sauf = 2.5; v.dec = false; v.ferme = 0; v.tdec = 0; v.h = Math.max(v.h, sol(v.x) + 4); v.vsb = -95; v.vs = -95; v.v = 55; cmd.frein = 0; dire('secours', titre); return; }
     const total = Math.round((distance() + v.pts) * Math.max(0, 1 + bonus)); v.ph = ok ? 'pose' : 'crash'; v.tl = 0; v.fin = { ok, titre, txt, bonus, km: km(), distance: distance(), pts: v.pts, plumes: v.plumes, figures: v.figures, total, temps: v.reel }; dire('fin', v.fin);
   }
 
@@ -59,8 +59,8 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     }
   }
   function prendre(s) {
-    const d = BONUS[s].duree; if (s === 'bulle') v.bulle = d; else if (s === 'vent') v.vent = d; else if (s === 'aimant') v.aimant = d; else if (s === 'secours') v.secours = 1;
-    else if (s === 'eclaircie') { if (v.orage != null) v.orage -= 650; else v.temps = Math.max(0, v.temps - 15); } else { v.plumes += 5; plus('Plume d’or', 100, false); } dire('bonus', s);
+    const d = BONUS[s].duree, deja = s === 'secours' && v.secours; if (s === 'bulle') v.bulle = d; else if (s === 'vent') v.vent = d; else if (s === 'aimant') v.aimant = d; else if (s === 'secours') v.secours = 1;
+    else if (s === 'eclaircie') { if (v.orage != null) v.orage -= 650; else v.temps = Math.max(0, v.temps - 15); } else { v.plumes += 5; plus('Plume d’or', 100, false); } dire('bonus', deja ? 'secours-deja' : s);
   }
 
   function figures(dt, alt, a, vx) {

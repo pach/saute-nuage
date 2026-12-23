@@ -59,12 +59,13 @@ function mesurer(ms, js) {
 }
 
 // ---- ce que le vol annonce
+const SAUVE = { 'Dans les arbres': 'Sauvé des arbres !', 'Dans les câbles': 'Sauvé des câbles !', 'À l’eau !': 'Sauvé de l’eau !', 'Terrain impossible': 'Sauvé d’un mauvais terrain !', 'Contre la pente': 'Sauvé de la pente !', 'Décroché trop haut': 'Sauvé du décrochage !', 'Trop vite': 'Sauvé d’un posé trop rapide !', 'Trop dur': 'Sauvé d’un posé trop dur !' };
 const DIT = {
   figure: d => { ui.annonce(mode === 'arcade' ? `${d.nom} +${d.pts}` : d.nom); son.note([523, 659, 784], .2, .07); son.vibrer(20); },
   plume: d => { son.note(d.or ? [784, 1047] : [880], .12, .06); if (d.or) ui.annonce(mode === 'arcade' ? `Plume d’or +${d.pts}` : 'Plume d’or', 'petite or'); },
-  bonus: d => { ui.annonce(ui.BONUS[d].nom, 'bon'); son.note([440, 554, 659, 880], .25, .07); son.vibrer(30); },
+  bonus: d => { ui.annonce(d === 'secours' ? 'Secours en réserve : il te sauvera d’un crash' : d === 'secours-deja' ? 'Secours déjà en réserve' : ui.BONUS[d].nom, d === 'secours' ? 'bon longue' : 'bon'); son.note([440, 554, 659, 880], .25, .07); son.vibrer(30); },
   brise: s => ui.annonce(s < 0 ? 'Le vent vient de face' : s ? 'Vent dans le dos' : 'Le vent tombe', 'petite'),
-  secours: () => { ui.annonce('Secours !', 'bon'); son.vibrer([60, 40, 60]); }, orage: () => son.vibrer([60, 60, 60]), tonnerre: p => son.tonnerre(p), cran: () => son.vibrer(25), envol: () => son.vibrer(15),
+  secours: d => { ui.annonce(SAUVE[d] || 'Sauvé du crash !', 'bon longue'); son.note([392, 523, 784], .3, .08); son.vibrer([60, 40, 60]); }, orage: () => son.vibrer([60, 60, 60]), tonnerre: p => son.tonnerre(p), cran: () => son.vibrer(25), envol: () => son.vibrer(15),
   decroche: () => son.vibrer([60, 40, 120]), ferme: () => son.vibrer([40, 30, 40, 30, 120]), fin: f => { son.taire(); son.vibrer(f.ok ? 40 : [80, 60, 160]); if (f.ok) son.note([523, 659, 784, 1047], .35, .08); },
 };
 const dire = (k, d) => DIT[k]?.(d);

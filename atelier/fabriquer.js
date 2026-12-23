@@ -35,12 +35,17 @@ function objets(){ const o={}, m=(k,w,h,fn,s=2)=>{ seed(k.length*37+k.charCodeAt
   return o; }
 function ranger(o){ const W=2048,p=canvas(W,1024),x=p.getContext('2d'),v={}; let X=2,Y=2,hl=0; Object.entries(o).sort((a,b)=>b[1].e.height-a[1].e.height).forEach(([k,q])=>{ if(X+q.e.width+4>W){ X=2; Y+=hl+4; hl=0; } if(Y+q.e.height>1024) throw new Error('planche objets pleine : '+k); x.drawImage(q.e,X,Y); v[k]=[X,Y,q.e.width,q.e.height,+q.ox.toFixed(2),+q.oy.toFixed(2),q.w,q.h]; X+=q.e.width+4; hl=Math.max(hl,q.e.height); }); return {p,v}; }
 const LAND_SEED=()=>seed(9);
+// parachute de secours : rond, à fuseaux ; l'origine est le point d'accroche, aux épaules
+function parachute(){ seed(77); return sprite(116,112,2,58,108,()=>{ const N=6,bord=i=>[-50+i*100/N,-58+6*Math.sin(i/N*Math.PI)];
+  for(let i=0;i<=N;i++) line([[0,0],bord(i)],'#4c4a62',.8,.85,.1);
+  const cote=(i,n=9)=>Array.from({length:n},(_,k)=>{ const u=k/(n-1),b=bord(i); return [b[0]*Math.cos(u*Math.PI/2),lerp(b[1],-102,Math.sin(u*Math.PI/2))]; });
+  for(let i=0;i<N;i++){ const a=cote(i),b=cote(i+1).reverse(),[x0,y0]=bord(i),[x1,y1]=bord(i+1); solid([...a,...b,[(x0+x1)/2,(y0+y1)/2-5]],{fill:i%2?'#fffaf0':'#ef5a34',shade:i%2?'#b3a6bb':'#94222c',edge:'#5b2a30',w:1.1,gap:2.6,len:9,al:.4,sh:[-3,-3]}); } }); }
 async function vignettes(){ const V=Object.keys(MODELES),L=Object.keys(SELLETTES),P=Object.keys(PILOTES),n=V.length+L.length+P.length,e=canvas(n*200,152),pr=c; c=e.getContext('2d'); c.scale(2,2);
   [...V,...L,...P].forEach((k,i)=>{ const v=i<V.length,l=!v&&i<V.length+L.length; c.save(); c.beginPath(); c.rect(i*100,0,100,76); c.clip(); if(v){ MOD=MODELES[k]; CALQUE='v'; const S=10.8/Math.max(1,MOD.env*.9); trace3(i*100+50+(MOD.winglet?3:0),32+S*6+(MOD.winglet?4:0),S,{psi:.75,elev:.3},0); } else { SEL=SELLETTES[l?k:'assise']; PIL=PILOTES[l?'classique':k]; CALQUE='p'; const o=SEL.pod?[SEL.cone?48:36,51,SEL.cone?17.5:20]:[44,52,22]; trace3(i*100+o[0],o[1],o[2],{psi:.6},0); } c.restore(); });
   MOD=MODELES.duvet; PIL=PILOTES.classique; SEL=SELLETTES.assise; CALQUE=null; c=pr; await envoyer('etal.webp',await blob(e,'image/webp',.92)); return {voile:V,sellette:L,pilote:P}; }
 async function fabriquer(){ const t0=performance.now(),ix={v:Date.now(),images:{},sols:[],TR,CL}; E=ENVS.midi; D=0; const s=scenery();
   const im={far:s.far,mid:s.mid,'ciel-midi':skyArt(900,360)}; for(const k of ['matin','soir','orage']){ E=ENVS[k]; D=0; im['ciel-'+k]=skyArt(900,360); } E=ENVS.midi; D=0;
-  const G=[]; TR.forEach((t,i)=>{ const n=TR.length, plus=[TR[(i+n-1)%n][2],...t,TR[(i+1)%n][0]]; /* les voisins débordent : dessinés aussi, avec le même hasard */ G[i]=terrain(t); im['terre-'+i]=sprite(CL,290,2.4,-300,150,()=>{ LAND_SEED(i); land(plus,CL,0,0,i); }); im['terre-'+i].ox=0; }); im.mont=dessinerMontagne(); dire('décors dessinés');
+  const G=[]; TR.forEach((t,i)=>{ const n=TR.length, plus=[TR[(i+n-1)%n][2],...t,TR[(i+1)%n][0]]; /* les voisins débordent : dessinés aussi, avec le même hasard */ G[i]=terrain(t); im['terre-'+i]=sprite(CL,290,2.4,-300,150,()=>{ LAND_SEED(i); land(plus,CL,0,0,i); }); im['terre-'+i].ox=0; }); im.mont=dessinerMontagne(); im.secours=parachute(); dire('décors dessinés');
   for(const [k,q] of Object.entries(im)){ const b=await blob(q.e); ix.images[k]={w:q.w,h:q.h,ox:q.ox,oy:q.oy}; await envoyer(k+'.webp',b); }
   ix.sols=G.map(g=>{ const h=[]; for(let x=0;x<=CL;x+=3) h.push(+(-g.y(Math.min(x,CL-.01))).toFixed(1)); return h; }); ix.montagne=[]; for(let x=-1200;x<=0;x+=4) ix.montagne.push(+(-ym(x)).toFixed(1));
   const o=ranger(objets()); await envoyer('objets.webp',await blob(o.p,'image/webp',.9)); ix.objets=o.v; dire('objets rangés');
