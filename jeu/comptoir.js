@@ -13,11 +13,13 @@ export function fermer() { if (!essai) return; const p = porte(), change = Objec
 
 function image(r, k) {
   const i = el('i'); if (r === 'couleur') { const [a, , b] = RAYONS.couleur[k].c; i.className = 'pastille'; i.style.background = `linear-gradient(115deg,${a} 0 38%,#fffaf0 38% 45%,${b} 45% 72%,#fffaf0 72% 79%,${a} 79%)`; return i; }
-  i.className = 'vue'; const n = (r === 'pilote' ? cases.pilotes : cases.voiles).indexOf(k) + (r === 'pilote' ? cases.voiles.length : 0), N = cases.voiles.length + cases.pilotes.length; i.style.backgroundImage = `url("${src}")`; i.style.backgroundSize = `${N * 100}% 100%`; i.style.backgroundPosition = `${n / (N - 1) * 100}% 0`; return i;
+  i.className = 'vue'; const tout = ['voile', 'sellette', 'pilote'].flatMap(q => cases[q].map(n => q + n)), n = tout.indexOf(r + k), N = tout.length; i.style.backgroundImage = `url("${src}")`; i.style.backgroundSize = `${N * 100}% 100%`; i.style.backgroundPosition = `${n / (N - 1) * 100}% 0`; return i;
 }
 function montrer() {
+  const defile = $('etal').scrollLeft, meme = $('etal').dataset.rayon === rayon; $('etal').dataset.rayon = rayon;
   compter(); document.querySelectorAll('#rayons button').forEach(b => b.setAttribute('aria-pressed', b.dataset.rayon === rayon));
   $('etal').replaceChildren(...Object.entries(RAYONS[rayon]).map(([k, q]) => { const b = el('button', 'article'); b.type = 'button'; b.setAttribute('aria-pressed', essai[rayon] === k); b.setAttribute('aria-label', q.nom); b.append(image(rayon, k), el('span', '', possede(rayon, k) ? (porte()[rayon] === k ? 'Porté' : 'À toi') : q.prix)); if (!possede(rayon, k)) b.classList.add('prix'); b.onclick = () => choisir(k); return b; }));
+  if (meme) $('etal').scrollLeft = defile; $('etal').querySelector('[aria-pressed=true]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
   fiche();
 }
 function fiche(note) {

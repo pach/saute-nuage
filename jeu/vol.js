@@ -11,7 +11,7 @@ const GRAV = 82, HISSE = 215, RAS = 16, HOMME = 33; // RAS : l'aile s'enfonce sa
 
 const NEUTRE = { v: 1, chute: 1, tour: 1, vire: 1, res: 1, marge: 1 };
 
-/** aile : caractéristiques de la voile portée (voir hangar.js). */
+/** aile : caractéristiques de la voile et de la sellette portées (voir hangar.js). */
 export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   const regle = MODES[mode], arcade = mode === 'arcade', m = creerMonde(ix, regle, graine), sol = m.sol;
   const cmd = { frein: 0, acc: false, tourne: false };
@@ -68,7 +68,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     // rase-mottes
     if (alt > 1.5 && alt < 21 && Math.abs(vx) > 38 && v.x > 0 && m.type(v.x) !== 'cables') { suivi.ras += dt; if (!suivi.rasOk && suivi.ras > .8) { suivi.rasOk = true; plus('Rase-mottes', 25); } else if (suivi.rasOk) { v.comboT = Math.max(v.comboT, 2); v.pts += dt * 22 * v.combo; } } else { suivi.ras = 0; suivi.rasOk = false; }
     // ressource : la hauteur regagnée par la vitesse seule
-    suivi.vite = v.v > 86 ? 2 : Math.max(0, suivi.vite - dt); if (v.res > 9) suivi.ress += v.res * dt; else { if (suivi.ress > 15 && suivi.vite > 0 && v.reel - (suivi.dr ?? -9) > 3) { suivi.dr = v.reel; plus('Ressource', Math.min(80, suivi.ress * 2)); } if (v.res < 3) suivi.ress = 0; }
+    suivi.vite = v.v > 86 * aile.v ? 2 : Math.max(0, suivi.vite - dt); if (v.res > 9) suivi.ress += v.res * dt; else { if (suivi.ress > 15 && suivi.vite > 0 && v.reel - (suivi.dr ?? -9) > 3) { suivi.dr = v.reel; plus('Ressource', Math.min(80, suivi.ress * 2)); } if (v.res < 3) suivi.ress = 0; }
     // spirale : deux tours serrés hors thermique
     if (cmd.tourne && cmd.frein >= 2 && a.th < 4) { suivi.tours += Math.abs(v.om) * dt; if (suivi.tours > 4 * PI) { suivi.tours = 0; plus('Spirale', 50); } } else suivi.tours = 0;
     if (a.th > 8 && v.h > 375) { if (!suivi.plafond) { suivi.plafond = true; plus('Au nuage', 40); } } else if (v.h < 300) suivi.plafond = false;
@@ -141,5 +141,5 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     else { v.msg = ''; v.v *= 1 - Math.min(1, dt * 5); v.bank *= 1 - Math.min(1, dt * 5); v.th += (Math.round(v.th / PI) * PI - v.th) * Math.min(1, dt * 6); v.zd *= 1 - Math.min(1, dt * 3); if (v.ph === 'pose') v.deb = 1; const s = sol(v.x); if (v.h > s) v.h = Math.max(s, v.h - 60 * dt); }
   }
   function marcher(dt) { v.x += v.v * dt; v.h = sol(v.x); v.run += v.v * dt * .32; }
-  return { v, cmd, monde: m, regle, pas, presser, lacher, treuiller, total: () => distance() + Math.round(v.pts), km };
+  return { v, cmd, monde: m, regle, aile, pas, presser, lacher, treuiller, total: () => distance() + Math.round(v.pts), km };
 }
