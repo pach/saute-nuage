@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Saute-nuage</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#6fb0dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Saute-nuage">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="icon" href="img/icone-192.png">
+<link rel="stylesheet" href="style.css"><script type="module" src="jeu/main.js"></script></head>
+<body data-ecran="charge">
+<canvas id="jeu"></canvas>
+
+<div id="hud" hidden>
+  <div id="gauche"><strong id="score">0</strong><span id="sous-score"></span><span id="orage" hidden></span><div id="actifs"></div></div>
+  <div id="instruments"><strong id="vario"></strong><span><span id="hauteur"></span> <span id="vitesse"></span></span></div>
+  <div id="milieu"><button id="b-pause" type="button" aria-label="Pause"><i></i></button><p id="message" aria-live="polite"></p><b id="combo" hidden></b></div>
+  <div id="annonces" aria-hidden="true"></div>
+</div>
+
+<div id="cmds" hidden>
+  <div id="zone-frein"></div>
+  <div id="pedales"><button id="acc" type="button"><span>Courir</span></button><button id="tourner" type="button"><span>Tourner</span><small>bref : demi-tour</small></button></div>
+  <div id="frein"><span id="nom-cran">Bras hauts</span><div id="jauge" role="slider" aria-label="Freins" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><i></i><i></i><i></i><i></i><b id="poignee"></b></div></div>
+</div>
+
+<main id="accueil" hidden>
+  <h1><img id="titre" src="img/titre.webp" alt="Saute-nuage"></h1>
+  <button class="mode" id="m-arcade" type="button"><b>Arcade</b><span id="rec-arcade"></span></button>
+  <button class="mode" id="m-balade" type="button"><b>Au gré du vent</b><span id="rec-balade"></span></button>
+  <nav><button id="b-aide" type="button">Comment jouer</button><button id="b-reglages" type="button">Réglages</button><button id="b-installer" type="button">Installer</button></nav>
+  <p id="conseil" role="status"></p>
+</main>
+
+<section id="aide" class="feuille" hidden><h2>Comment jouer</h2>
+  <div class="colonnes"><div>
+    <p><b>Freins, à droite.</b> Glisse le pouce : les mains s’arrêtent sur quatre crans. Lève le pouce, elles remontent. Bras hauts pour filer, poids des mains pour chuter moins vite, mousquetons pour serrer le virage et se poser, sous les fesses pour casser la vitesse. Trop longtemps, l’aile décroche.</p>
+    <p><b>Accélérer, à gauche.</b> Garde appuyé. Freine ensuite d’un coup : la vitesse devient de la hauteur.</p>
+    <p><b>Tourner.</b> Un appui bref fait demi-tour, un appui gardé enroule.</p>
+    <p><b>Monter.</b> Le noyau d’un thermique se promène et finit par s’éteindre. Le vent remonte aussi les pentes tournées vers la droite : longe-les en faisant des demi-tours.</p>
+  </div><ul>
+    <li><i data-objet="b-bulle" data-z=".32"></i>Bulle d’air chaud, tu montes</li><li><i data-objet="b-vent" data-z=".32"></i>Vent dans le dos</li><li><i data-objet="b-secours" data-z=".32"></i>Parachute de secours, sauve d’un crash</li><li><i data-objet="b-aimant" data-z=".32"></i>Aimant à plumes</li><li><i data-objet="b-eclaircie" data-z=".32"></i>Éclaircie, l’orage recule</li><li><i data-objet="b-or" data-z=".32"></i>Plume d’or, 100 points</li>
+  </ul></div><button class="retour" type="button">Retour</button></section>
+
+<section id="reglages" class="feuille" hidden><h2>Réglages</h2>
+  <div class="choix">
+    <label><input type="checkbox" id="r-son"> Sons</label><label><input type="checkbox" id="r-vib"> Vibrations</label><label><input type="checkbox" id="r-fps"> Compteur d’images</label>
+    <label>Freins <select id="r-mains"><option value="droite">à droite</option><option value="gauche">à gauche</option><option value="une-droite">tout à droite, une main</option><option value="une-gauche">tout à gauche, une main</option></select></label>
+    <label>Image <select id="r-qualite"><option value="auto">automatique</option><option value="haute">belle</option><option value="basse">légère</option></select></label>
+    <label>Simuler un processeur lent <select id="r-bride"><option value="1">non</option><option value="3">3 fois</option><option value="5">5 fois</option><option value="8">8 fois</option></select></label>
+  </div><p id="infos"></p><div class="rang"><button class="retour" type="button">Retour</button><button id="recharger" type="button">Tout recharger</button></div></section>
+
+<section id="pause" class="feuille etroite" hidden><h2>Pause</h2><button id="reprendre" type="button">Reprendre</button><button id="recommencer" type="button">Recommencer</button><button class="menu" type="button">Menu</button></section>
+
+<section id="fin" class="feuille etroite" hidden><h2 id="fin-titre"></h2><p id="fin-txt"></p><p id="fin-record">Nouveau record</p><strong id="fin-total"></strong><table><tbody id="fin-lignes"></tbody></table><div class="rang"><button id="rejouer" type="button">Rejouer</button><button class="menu" type="button">Menu</button></div></section>
+
+<div id="attente" role="progressbar" aria-label="Chargement du jeu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+<svg viewBox="0 0 400 130" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 112 L52 84 L74 92 L118 46 L136 60 L160 36 L196 82 L216 70 L262 26 L286 58 L304 50 L346 92 L390 108" stroke="#b9cdd6" stroke-width="2.5"/><path id="crete" pathLength="100" d="M10 112 L52 84 L74 92 L118 46 L136 60 L160 36 L196 82 L216 70 L262 26 L286 58 L304 50 L346 92 L390 108" stroke="#33415c" stroke-width="4" stroke-dasharray="100" stroke-dashoffset="100"/></g></svg>
+<p id="quoi">Je taille les crayons</p></div>
+<div id="tourne">Tourne ton téléphone à l’horizontale</div><div id="fps" hidden></div>
+</body></html>
