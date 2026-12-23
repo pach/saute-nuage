@@ -7,7 +7,7 @@ export const CRANS = [
   { nom: 'Bras hauts', b: 0, om: 1.55 }, { nom: 'Poids des mains', b: .3, om: 2.05 },
   { nom: 'Mousquetons', b: .65, om: 2.75 }, { nom: 'Sous les fesses', b: 1, om: 3 },
 ];
-const GRAV = 82, HISSE = 215;
+const GRAV = 82, HISSE = 215, RAS = 16; // RAS : hauteur sous laquelle un décrochage ne fait plus mal
 
 export function creerVol(ix, mode, graine, dire) {
   const regle = MODES[mode], arcade = mode === 'arcade', m = creerMonde(ix, regle, graine), sol = m.sol;
@@ -82,16 +82,17 @@ export function creerVol(ix, mode, graine, dire) {
     const g = sol(v.x), alt = v.h - g, bas = alt < 30 && m.pente(v.x, v.h) < 8, a = m.lireAir(v.x, v.h, t); v.air = a; const dOr = v.orage == null ? 1e9 : v.x - v.orage, asp = st01(330, 60, dOr) * Math.min(1, Math.max(0, alt - 25) / 60);
     v.msg = ''; for (const k of ['bulle', 'vent', 'aimant', 'sauf']) if (v[k] > 0) v[k] -= dt;
     v.b += (CRANS[cmd.frein].b - v.b) * Math.min(1, dt * 9); if (!cmd.acc) v.arme = true; v.acc += ((cmd.acc && v.arme && cmd.frein < 3 ? 1 : 0) - v.acc) * Math.min(1, dt * 5);
+    if (cmd.frein > 1) v.tfrein = v.reel; // lever le pouce au dernier moment ne gâche pas le posé
     // décrochage : mains sous les fesses trop longtemps
     if (v.dec) { v.tdec += dt; if (cmd.frein < 2 && v.tdec > .6) { v.rel += dt; if (v.rel > .35) { v.dec = false; v.tdec = 0; v.rel = 0; v.v = 70; } } else v.rel = 0; v.msg = 'Décrochage : relâche les freins !'; }
-    else { v.tdec = cmd.frein === 3 ? v.tdec + dt : Math.max(0, v.tdec - dt * 2); if (v.tdec > (bas ? 2.2 : .95)) { v.dec = true; v.tdec = 0; dire('decroche'); } }
+    else { v.tdec = cmd.frein === 3 ? v.tdec + dt : Math.max(0, v.tdec - dt * 2); if (v.tdec > (bas ? 2.2 : .95) && !(bas && alt < RAS)) { v.dec = true; v.hdec = alt; v.tdec = 0; dire('decroche'); } } // au ras du sol, l'aile s'enfonce doucement au lieu de décrocher
     // fermeture : accélérer à fond dans les turbulences
     if (v.ferme > 0) { v.ferme -= dt * (cmd.frein === 1 || cmd.frein === 2 ? 1.8 : .8); v.msg = 'Fermeture : freine un peu pour rouvrir'; } else { v.tacc = v.acc > .8 && a.agit > .3 && arcade ? v.tacc + dt : Math.max(0, v.tacc - dt); if (v.tacc > 1.2) { v.ferme = 1.4; v.tacc = 0; dire('ferme'); } }
     // virage
     const vif = CRANS[cmd.frein].om; let om; if (cmd.tourne) { v.appui += dt; om = v.sens * vif; } else { const but = v.cible ?? Math.round(v.th / PI) * PI, e = but - v.th; om = clamp(e * 5, -vif * 1.25, vif * 1.25); if (Math.abs(e) < .06) v.cible = null; } if (v.dec) om = 0; if (v.ferme > 0) om += 1.1;
     v.om += (om - v.om) * Math.min(1, dt * 7); v.th += v.om * dt; v.bank += (clamp(v.om / 2.6, -1.1, 1.1) * (Math.abs(v.om) > .4 ? .62 : 0) - v.bank) * Math.min(1, dt * 5);
     // polaire : vitesse et chute selon le frein et l'accélérateur
-    const f = v.b; let vb = lerp(lerp(64, 27, f), 104, v.acc), ch = lerp(f < .3 ? lerp(9, 7.2, f / .3) : lerp(7.2, 14, (f - .3) / .7), 22, v.acc) + Math.abs(v.om) * 1.9; if (bas && f > .35) { const k = (f - .35) / .65; vb = lerp(vb, 13, k); ch = lerp(ch, 2.6, k); }
+    const f = v.b; let vb = lerp(lerp(64, 27, f), 104, v.acc), ch = lerp(f < .3 ? lerp(9, 7.2, f / .3) : lerp(7.2, 14, (f - .3) / .7), 22, v.acc) + Math.abs(v.om) * 1.9; if (bas && f > .35) { const k = (f - .35) / .65; vb = lerp(vb, 13, k); ch = lerp(ch, lerp(2.6, 6.5, st01(.7, 1.8, v.tdec)), k); }
     if (v.dec) { vb = 9; ch = 66; } if (v.ferme > 0) { ch += 26; vb *= .7; }
     // ressource : la vitesse perdue devient de la hauteur, la vitesse reprise se paie
     const v0 = v.v; v.v += (vb - v.v) * Math.min(1, dt * (bas ? 1.9 : vb < v.v ? 2.6 : 1.25)); const dv = (v.v - v0) / dt; v.tang += (clamp(dv / 105, -.45, .36) - v.tang) * Math.min(1, dt * 7);
@@ -100,7 +101,7 @@ export function creerVol(ix, mode, graine, dire) {
     const vx = v.v * Math.cos(v.th) + (v.vent > 0 ? 48 : 0) - asp * 22; v.x += vx * dt; v.h -= v.vs * dt; v.zd += v.v * Math.sin(v.th) * dt; v.zd *= 1 - Math.min(1, dt * (cmd.tourne ? .5 : 2.2));
     if (v.x < -1050) { v.x = -1050; if (Math.cos(v.th) < 0 && v.cible == null) v.cible = Math.round(v.th / PI + 1) * PI; } v.max = Math.max(v.max, v.x); v.deb += ((alt < 44 && !v.dec && a.pente < 8 ? 1 : 0) - v.deb) * Math.min(1, dt * 3.5);
     figures(dt, alt, a, vx); ramasser(dt);
-    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = 'Limite du décrochage'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (alt < 26 && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = 'Mousquetons pour te poser'; }
+    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = bas ? (alt < RAS ? 'Tiens le frein jusqu’au sol' : 'Trop haut pour ce cran') : 'Limite du décrochage'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (alt < 26 && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = 'Mousquetons pour te poser'; }
     contact(alt);
   }
 
@@ -111,8 +112,12 @@ export function creerVol(ix, mode, graine, dire) {
     if (v.h > s) return; v.h = s; if (v.x < 0 && v.x < -300 && v.tl < 3) return; // il glisse encore sur la piste d'envol
     if (k === 'lac') return finir(false, 'À l’eau !', 'Le lac refroidit l’air, et le pilote.'); if (!['champ', 'prairie', 'atterro', 'crete', 'montagne'].includes(k)) return finir(false, 'Terrain impossible', 'Pose-toi dans un champ, une prairie ou sur la cible.');
     if ((sol(v.x + 12 * Math.sign(Math.cos(v.th))) - s) / 12 > .55) return finir(false, 'Contre la pente', 'Passe la crête plus haut, ou fais demi-tour avant.');
-    if (v.dec || v.vs > 8.4 || Math.abs(v.v * Math.cos(v.th)) > 47) return finir(false, 'Trop vite', 'Passe aux mousquetons juste avant de toucher.');
-    const d = Math.abs(mx - 165); if (k === 'atterro' && d < 13) finir(true, 'En plein dans la cible !', 'Posé parfait.', .5); else if (k === 'atterro' && d < 36) finir(true, 'Sur la cible', 'Beau posé.', .25); else if (k === 'crete') finir(true, 'Posé au sommet', 'Quelle vue.', .3); else finir(true, 'Bien posé', 'Vol validé.', .1);
+    const vh = Math.abs(v.v * Math.cos(v.th)); // chaque raté dit sa vraie cause
+    if (v.dec && v.hdec > RAS * 1.5) return finir(false, 'Décroché trop haut', 'Garde les mains sous les fesses pour le dernier mètre.');
+    if (vh > 47) return finir(false, 'Trop vite', 'Freine avant de toucher.');
+    if (!v.dec && v.vs > (v.reel - (v.tfrein ?? -9) < .6 ? 14 : 8.8)) return finir(false, 'Trop dur', 'Freine un peu plus tôt pour amortir.');
+    const doux = cmd.frein === 3 && vh < 24 && !v.dec ? .1 : 0, poser = (t, x, bonus) => finir(true, t, doux ? 'Arrondi parfait, au bord du décrochage : +10 %.' : v.dec ? 'Un peu sec : l’aile a décroché juste avant.' : x, bonus + doux);
+    const d = Math.abs(mx - 165); if (k === 'atterro' && d < 13) poser( 'En plein dans la cible !', 'Posé parfait.', .5); else if (k === 'atterro' && d < 36) poser( 'Sur la cible', 'Beau posé.', .25); else if (k === 'crete') poser( 'Posé au sommet', 'Quelle vue.', .3); else poser( 'Bien posé', 'Vol validé.', .1);
   }
 
   /** Remise en l'air au treuil depuis l'endroit du posé (mode balade). */
