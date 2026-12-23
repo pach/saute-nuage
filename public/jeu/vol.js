@@ -108,6 +108,9 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     contact(alt);
   }
 
+  /** Point le plus haut du terrain (300 de large) où se trouve x. */
+  const sommet = x => { const x0 = Math.floor(x / 300) * 300; let h = 0; for (let d = 0; d < 300; d += 3) h = Math.max(h, sol(x0 + d)); return h; };
+
   function contact() {
     const s = sol(v.x), k = m.type(v.x), mx = mod(v.x, 300); if (v.sauf > 0) { if (v.h < s + 2) { v.h = s + 2; v.vsb = Math.min(v.vsb, -30); } return; }
     if (k === 'foret' && v.h < s + 26) return finir(false, 'Dans les arbres', 'Une forêt ne pardonne pas.');
@@ -121,7 +124,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     if (!chute && vh > 47) return finir(false, 'Trop vite', 'Freine avant de toucher.');
     if (!chute && v.vs > (v.reel - (v.tfrein ?? -9) < .6 ? 17 : 8.8)) return finir(false, 'Trop dur', 'Freine un peu plus tôt pour amortir.');
     const doux = cmd.frein === 3 && vh < 24 && !chute ? .1 : 0, poser = (t, x, bonus) => finir(true, t, doux ? 'Arrondi parfait, au bord du décrochage : +10 %.' : chute ? 'Posé au décrochage, juste au-dessus du sol.' : x, bonus + doux);
-    const d = Math.abs(mx - 165); if (k === 'atterro' && d < 13) poser( 'En plein dans la cible !', 'Posé parfait.', .5); else if (k === 'atterro' && d < 36) poser( 'Sur la cible', 'Beau posé.', .25); else if (k === 'crete') poser( 'Posé au sommet', 'Quelle vue.', .3); else poser( 'Bien posé', 'Vol validé.', .1);
+    const d = Math.abs(mx - 165); if (k === 'atterro' && d < 13) poser( 'En plein dans la cible !', 'Posé parfait.', .5); else if (k === 'atterro' && d < 36) poser( 'Sur la cible', 'Beau posé.', .25); else if (k === 'crete' && s > sommet(v.x) - 9) poser('Posé au sommet', 'Quelle vue.', .3); else poser('Bien posé', Math.abs(sol(v.x + 8) - sol(v.x - 8)) > 3 ? 'À flanc de pente.' : 'Vol validé.', .1);
   }
 
   /** Remise en l'air au treuil depuis l'endroit du posé (mode balade). */
