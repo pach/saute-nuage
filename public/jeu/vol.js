@@ -21,7 +21,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     pts: 0, combo: 1, comboT: 0, plumes: 0, figures: 0, bulle: 0, vent: 0, aimant: 0, secours: 0, sauf: 0, hisse: null, gainPente: 0, tPente: 0,
   };
   v.h = sol(v.x);
-  const suivi = { ras: 0, rasOk: false, ress: 0, vite: 0, tours: 0, demi: -9, plafond: false, passe: null, enroule: 0 };
+  const suivi = { ras: 0, rasOk: false, ress: 0, vite: 0, tours: 0, demi: -9, plafond: null, passe: null, enroule: 0 };
 
   // ---- points
   const deja = [];
@@ -71,7 +71,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     suivi.vite = v.v > 86 * aile.v ? 2 : Math.max(0, suivi.vite - dt); if (v.res > 9) suivi.ress += v.res * dt; else { if (suivi.ress > 15 && suivi.vite > 0 && v.reel - (suivi.dr ?? -9) > 3) { suivi.dr = v.reel; plus('Ressource', Math.min(80, suivi.ress * 2)); } if (v.res < 3) suivi.ress = 0; }
     // spirale : deux tours serrés hors thermique
     if (cmd.tourne && cmd.frein >= 2 && a.th < 4) { suivi.tours += Math.abs(v.om) * dt; if (suivi.tours > 4 * PI) { suivi.tours = 0; plus('Spirale', 50); } } else suivi.tours = 0;
-    if (a.th > 8 && v.h > 375) { if (!suivi.plafond) { suivi.plafond = true; plus('Au nuage', 40); } } else if (v.h < 300) suivi.plafond = false;
+    const nu = a.source; if (nu && a.th > 8 && v.h > nu.plafond - 25) { if (suivi.plafond !== nu) { suivi.plafond = nu; plus('Au nuage', Math.round(nu.plafond / 10)); } } else if (suivi.plafond && v.h < suivi.plafond.plafond - 100) suivi.plafond = null;
     // vol de pente : hauteur gagnée le long du relief
     if (a.pente > 5 && a.th < 6) { v.tPente = 1; if (v.vs < 0) { suivi.gp = (suivi.gp || 0) - v.vs * dt; if (suivi.gp > 70) { suivi.gp = 0; plus('Vol de pente', 50); } } } else if ((v.tPente = Math.max(0, v.tPente - dt)) <= 0) suivi.gp = 0;
     // obstacles frôlés

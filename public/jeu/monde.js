@@ -1,7 +1,8 @@
 // Le monde : relief, vent de pente, thermiques vivants, plumes et ballons bonus.
 import { lerp, mod, clamp, st01, hasard, TAU } from './outils.js';
 
-export const PLAFOND = 400, MODES = {
+/** Hauteur de la base des nuages, du plus faible au plus fort des thermiques. */
+export const PLAFONDS = [285, 505], MODES = {
   arcade: { nom: 'Arcade', tempo: 1.45, vie: 7.5, repos: 11, noyau: 46, orage: 70, rayon: .8 },
   balade: { nom: 'Au gré du vent', tempo: 1.12, vie: 24, repos: 7, noyau: 16, orage: Infinity, rayon: 1.25 },
 };
@@ -27,7 +28,7 @@ export function creerMonde(ix, regle, graine) {
   const thermiques = new Map(), visibles = [];
   function thermique(n) { // n : numéro de terrain (300 de large)
     if (n < 0) return null; let q = thermiques.get(n); if (q !== undefined) return q; const s = SOURCES[type(n * 300 + 1)]; if (!s) { thermiques.set(n, null); return null; }
-    const r = hasard(graine + n * 31); q = { n, x: n * 300 + s[2], f: s[0] * (.9 + r() * .2), r: s[1] * regle.rayon, k: 0, vie: 0, etat: 'dort', att: 0, ph: r() * TAU, w: .5 + r() * .22, alea: r() }; thermiques.set(n, q); return q;
+    const r = hasard(graine + n * 31), u = r(); /* vigueur : un thermique fort monte plus haut et porte un plus gros nuage */ q = { n, x: n * 300 + s[2], vigueur: u, plafond: lerp(...PLAFONDS, u) + (s[0] - 56) * 1.5, f: s[0] * (.88 + u * .24), r: s[1] * regle.rayon, k: 0, vie: 0, etat: 'dort', att: 0, ph: r() * TAU, w: .5 + r() * .22, alea: r() }; thermiques.set(n, q); return q;
   }
   const derive = (q, h, t) => q.x + h * .05 + Math.sin(t * q.w + q.ph) * regle.noyau * clamp(h / 130, .15, 1); // le noyau se promène : il faut le suivre
   function maj(dt, x, t) {
@@ -41,8 +42,8 @@ export function creerMonde(ix, regle, graine) {
   }
   const air = { th: 0, pente: 0, agit: 0, source: null };
   function lireAir(x, h, t) {
-    let w = 0, ag = 0, src = null; for (const q of visibles) { if (q.k < .02) continue; const d = Math.abs(x - derive(q, h, t)); if (d > 150) continue; const g = q.f * q.k * Math.exp(-((d / q.r) ** 2)); w += g; if (g > 3) src = q; ag = Math.max(ag, (1 - d / 150) * q.k); }
-    const a = h - sol(x); w *= (1 - st01(PLAFOND - 45, PLAFOND + 15, h) * .9) * lerp(.35, 1, st01(10, 90, a)); const k = type(x); if (k === 'lac' || k === 'foret') w -= 3.5;
+    let w = 0, ag = 0, src = null, fort = 3; for (const q of visibles) { if (q.k < .02) continue; const d = Math.abs(x - derive(q, h, t)); if (d > 150) continue; const g = q.f * q.k * Math.exp(-((d / q.r) ** 2)) * (1 - st01(q.plafond - 45, q.plafond + 15, h) * .9); w += g; if (g > fort) { fort = g; src = q; } ag = Math.max(ag, (1 - d / 150) * q.k); }
+    const a = h - sol(x); w *= lerp(.35, 1, st01(10, 90, a)); const k = type(x); if (k === 'lac' || k === 'foret') w -= 3.5;
     air.th = w; air.pente = pente(x, h); air.agit = ag; air.source = src; return air;
   }
 
@@ -55,7 +56,7 @@ export function creerMonde(ix, regle, graine) {
       if (k === 'crete' || k === 'falaise') { const c = k === 'crete' ? 205 : 150; for (let q = 0; q < 6; q++) p(x + c + q * 13, sol(x + c + q * 13) + 26 + (5 - q) * 5); p(x + (k === 'crete' ? 176 : 130), sol(x + 176) + 34, true); }
       else if (k === 'prairie' && r() < .75) for (let q = 0; q < 8; q++) p(x + 30 + q * 30, sol(x + 30 + q * 30) + 13); // rase-mottes
       else if (k === 'cables') { p(x + 125, sol(x + 125) + 112, true); p(x + 150, sol(x + 150) + 110, true); p(x + 175, sol(x + 175) + 112, true); }
-      else if (SOURCES[k]) { const c = x + SOURCES[k][2]; for (let q = 0; q < 7; q++) p(c + Math.sin(q * 1.5) * 24 + q * 2, 130 + q * 34); }
+      else if (SOURCES[k]) { const c = x + SOURCES[k][2], pas = (thermique(i * TR[0].length + n).plafond - 196) / 6; for (let q = 0; q < 7; q++) p(c + Math.sin(q * 1.5) * 24 + q * 2, 130 + q * pas); }
       else if (r() < .7) { const haut = 150 + r() * 90; for (let q = 0; q < 10; q++) { const v = q / 9; p(x + 10 + v * 300, haut - Math.sin(v * Math.PI) * 88 + v * 12); } } // plongée puis ressource
     });
     const sortes = regle.orage === Infinity ? ['bulle', 'vent', 'aimant', 'or', 'or'] : ['bulle', 'vent', 'secours', 'aimant', 'eclaircie', 'or'];

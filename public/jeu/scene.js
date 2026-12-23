@@ -1,6 +1,5 @@
 // La scène : choisit quoi montrer et où. Tout passe par des images déjà prêtes.
 import { lerp, mod, clamp, st01, TAU, PI } from './outils.js';
-import { PLAFOND } from './monde.js';
 
 export const HT = 360;
 const NPSI = 16, S0 = 15, COM = [0, .3, .65, 1], PIT = [-.4, -.2, 0, .18, .36];
@@ -32,10 +31,10 @@ export function creerScene(R, art) {
 
   // colonne d'air : lueur et rubans ; elle pâlit quand elle s'épuise, et suit son noyau qui se promène
   function colonne(q, m, t, etapes) {
-    const X = h => sx(m.derive(q, h, t)), pas = (PLAFOND - 0) / 4, ge = O.colonne, fort = q.etat === 'vit' ? st01(0, 2.2, q.vie) : 0, y0 = m.sol(q.x), al = q.k;
+    const X = h => sx(m.derive(q, h, t)), pas = q.plafond / 4, ge = O.colonne, fort = q.etat === 'vit' ? st01(0, 2.2, q.vie) : 0, y0 = m.sol(q.x), al = q.k;
     const c = [lerp(214, 240, fort), lerp(190, 150, fort), lerp(165, 70, fort)], la = q.r * 1.5 * cam.z;
     for (let i = 0; i < 4; i++) { const a = y0 + i * pas * .97, b = y0 + (i + 1) * pas * .97; if (sy(b) > HT || sy(a) < 0) continue; const v0 = 1 - (i + 1) / 4; R.biais(o1, ge[0], ge[1] + v0 * ge[3], ge[2], ge[3] / 4, X(b), sy(b), X(a), sy(a), la, al * .46, [255, 214, 140]); }
-    for (let i = 0; i < 7; i++) { const u0 = mod(t * .1 + i / 7, 1); let px = 0, py = 0; for (let s = 0; s <= etapes; s++) { const u = u0 - s * .021; if (u < 0) break; const h = y0 + u * (PLAFOND - y0), an = u * 17 + i * 2.4, x = X(h) + Math.sin(an) * q.r * cam.z * (.3 + u * .5), y = sy(h) + Math.cos(an) * 3; if (s) trait('fil', px, py, x, y, 5 * (1 - s / (etapes + 2)), al * (.62 + .38 * Math.cos(an)) * Math.sin(PI * Math.min(1, u0)), c); px = x; py = y; } }
+    for (let i = 0; i < 7; i++) { const u0 = mod(t * .1 + i / 7, 1); let px = 0, py = 0; for (let s = 0; s <= etapes; s++) { const u = u0 - s * .021; if (u < 0) break; const h = y0 + u * (q.plafond - y0), an = u * 17 + i * 2.4, x = X(h) + Math.sin(an) * q.r * cam.z * (.3 + u * .5), y = sy(h) + Math.cos(an) * 3; if (s) trait('fil', px, py, x, y, 5 * (1 - s / (etapes + 2)), al * (.62 + .38 * Math.cos(an)) * Math.sin(PI * Math.min(1, u0)), c); px = x; py = y; } }
   }
 
   // souffle du vent qui remonte une pente : la seule indication visible du vol de pente
@@ -54,7 +53,7 @@ export function creerScene(R, art) {
     if (detail) souffles(m, t);
 
     const vis = m.visibles.filter(q => { const X = sx(q.x); return q.k > .02 && X > -170 && X < W + 170; });
-    const air = () => { for (const q of vis) colonne(q, m, t, detail > 1 ? 7 : 4); for (const q of vis) { const X = sx(m.derive(q, PLAFOND, t)), y = sy(PLAFOND + 12); if (y < -30) continue; if (q.etat === 'meurt' && q.k < .5) obj('wi', X, y - 20, .7 * z + .3, .5 + q.k); else obj('cu', X, y, (.35 + .65 * q.k) * (.75 * z + .42)); const an = t * 1.1 + q.ph, hb = 210 + 60 * Math.sin(t * .13 + q.ph); if (detail && q.k > .5) { const c = Math.cos(an); obj('buse' + (Math.abs(Math.sin(an)) > .7 ? 0 : c > 0 ? 1 : 2), sx(m.derive(q, hb, t)) + Math.sin(an) * q.r * z, sy(hb) + c * 5 * z, .5 * z + .22, 1, undefined, c < 0); } } };
+    const air = () => { for (const q of vis) colonne(q, m, t, detail > 1 ? 7 : 4); for (const q of vis) { const X = sx(m.derive(q, q.plafond, t)), y = sy(q.plafond + 12), gros = .8 + .4 * q.vigueur; if (y < -30) continue; if (q.etat === 'meurt' && q.k < .5) obj('wi', X, y - 20, .7 * z + .3, .5 + q.k); else obj('cu', X, y, (.35 + .65 * q.k) * (.75 * z + .42) * gros); const an = t * 1.1 + q.ph, hb = 210 + 60 * Math.sin(t * .13 + q.ph); if (detail && q.k > .5) { const c = Math.cos(an); obj('buse' + (Math.abs(Math.sin(an)) > .7 ? 0 : c > 0 ? 1 : 2), sx(m.derive(q, hb, t)) + Math.sin(an) * q.r * z, sy(hb) + c * 5 * z, .5 * z + .22, 1, undefined, c < 0); } } };
     // plumes et ballons
     if (!menu) for (let i = Math.floor((cam.x - g) / m.CL); i <= i1; i++) { const o = m.troncon(i); for (const p of o.plumes) { if (p.pris) continue; const X = sx(p.x), Y = sy(p.h); if (X > -20 && X < W + 20 && Y > -20 && Y < HT + 20) obj(p.or ? 'plume-or' : 'plume', X, Y + Math.sin(t * 3 + p.x) * 2, .42 * z + .42); } for (const b of o.ballons) { if (b.pris) continue; const X = sx(b.x), Y = sy(b.h) + Math.sin(t * 1.6 + b.ph) * 4; if (X > -40 && X < W + 40 && Y > -50 && Y < HT + 50) obj('b-' + b.sorte, X, Y, .5 * z + .5); } }
     const px = sx(v.x), py = sy(v.h) - pied, vol = v.ph === 'vol';
