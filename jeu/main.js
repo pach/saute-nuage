@@ -7,6 +7,7 @@ import * as son from './son.js';
 import * as ui from './interface.js';
 import * as hangar from './hangar.js';
 import * as comptoir from './comptoir.js';
+const VERSION = '6037c89'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
 let ix, R, scene, jeu, etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
@@ -117,23 +118,34 @@ for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-fps', 'fps']]) { 
 $('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); }; $('r-bride').onchange = e => { bride = +e.target.value; qualite(); taille(); };
 const ouvrir = n => { etat = etat === 'accueil' ? 'accueil' : etat; ui.ecran(n); };
 $('b-hangar').onclick = () => { comptoir.ouvrir(); ouvrir('hangar'); }; $('quitter-hangar').onclick = () => { comptoir.fermer(); ui.ecran('accueil'); };
-$('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; ouvrir('reglages'); };
+$('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; ouvrir('reglages'); };
 document.querySelectorAll('.retour').forEach(b => b.onclick = () => ui.ecran('accueil')); document.querySelectorAll('.menu').forEach(b => b.onclick = accueil);
 $('m-arcade').onclick = () => lancer('arcade'); $('m-balade').onclick = () => lancer('balade'); $('b-pause').onclick = pause; $('reprendre').onclick = reprendre; $('recommencer').onclick = () => lancer(mode); $('rejouer').onclick = rejouer;
-$('recharger').onclick = async () => { try { for (const k of await caches.keys()) if (k.startsWith('saute-nuage-')) await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.unregister(); } catch { /* rien à vider */ } location.replace(location.pathname + '?neuf=' + Date.now()); };
+$('recharger').onclick = () => reparer().catch(() => { $('infos').textContent = 'Pas de réseau : rien n’a été effacé.'; });
 let invite = null; const installe = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone; $('b-installer').hidden = installe;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; }); addEventListener('appinstalled', () => { $('b-installer').hidden = true; $('conseil').textContent = 'Installé. Tu peux lancer le jeu depuis l’écran d’accueil.'; });
 $('b-installer').onclick = async () => { if (invite) { const i = invite; invite = null; await i.prompt(); return; } $('conseil').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : !isSecureContext ? 'Le téléphone refuse l’installation depuis une adresse sans https.' : 'Ouvre le menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'; };
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (etat === 'jeu') encaisser(); pause(); son.taire(); } }); addEventListener('resize', taille);
 ecranJeu.addEventListener('webglcontextlost', e => { e.preventDefault(); pause(); scene = null; }); ecranJeu.addEventListener('webglcontextrestored', () => monter().catch(echec)); // Android reprend la mémoire graphique en arrière-plan
-const echec = e => { console.error(e); $('attente').classList.remove('fini'); $('quoi').textContent = 'Le chargement a échoué. Vérifie la connexion, puis touche l’écran.'; $('attente').onclick = () => location.reload(); };
+/** Repart d'une page neuve. Rien n'est effacé tant que le réseau n'a pas répondu ; plumes et records restent. */
+async function reparer() {
+  const r = await fetch('index.html?neuf=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('page ' + r.status);
+  try { for (const k of await caches.keys()) if (k.startsWith('saute-nuage-')) await caches.delete(k); await (await navigator.serviceWorker.getRegistration())?.unregister(); } catch { /* rien à vider */ }
+  location.replace(location.pathname + '?neuf=' + Date.now());
+}
+const echec = async e => {
+  console.error(e); $('attente').classList.remove('fini'); const dire = t => { $('quoi').textContent = t; };
+  let premier = false; try { premier = !sessionStorage.getItem('saute-nuage.repare'); sessionStorage.setItem('saute-nuage.repare', '1'); } catch { /* pas de mémoire : réparation au toucher */ }
+  $('attente').onclick = () => { dire('Je recharge le jeu'); reparer().catch(() => dire('Pas de réseau. Vérifie la connexion, puis touche l’écran.')); };
+  if (premier) { dire('Je recharge le jeu'); await reparer().catch(() => dire('Pas de réseau. Vérifie la connexion, puis touche l’écran.')); } else dire(`Le jeu n’a pas démarré. Touche l’écran pour réessayer. (${VERSION} : ${String(e?.message || e).slice(0, 80)})`);
+};
 
 async function demarrer() {
-  appliquer(); qualite(); avance(.03); const r = await fetch('img/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
-  await monter(); accueil(); $('attente').classList.add('fini'); requestAnimationFrame(boucle);
+  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-6037c89.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
+  await monter(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
   const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };
-  if (isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', retenir);
+  if (VERSION !== 'dev' && isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', retenir);
   if (isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('hors connexion indisponible', e));
 }
 window.__jeu = { hangar, get jeu() { return jeu; }, get etat() { return etat; }, get scene() { return scene; }, get R() { return R; }, get niv() { return niv; }, get ix() { return ix; }, avancer, lancer, creerVol, dessiner: o => scene.dessiner(jeu, T, { detail, ...o }) };

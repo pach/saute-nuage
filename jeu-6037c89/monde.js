@@ -1,0 +1,67 @@
+// Le monde : relief, vent de pente, thermiques vivants, plumes et ballons bonus.
+import { lerp, mod, clamp, st01, hasard, TAU } from './outils.js';
+
+export const PLAFOND = 400, MODES = {
+  arcade: { nom: 'Arcade', tempo: 1.45, vie: 7.5, repos: 11, noyau: 46, orage: 70, rayon: .8 },
+  balade: { nom: 'Au gré du vent', tempo: 1.12, vie: 24, repos: 7, noyau: 16, orage: Infinity, rayon: 1.25 },
+};
+const SOURCES = { champ: [56, 42, 150], pierrier: [72, 38, 160], village: [50, 42, 150] };
+export const BONUS = {
+  bulle: { nom: 'Bulle d’air chaud', duree: 4 }, vent: { nom: 'Vent dans le dos', duree: 5 }, secours: { nom: 'Parachute de secours', duree: 0 },
+  aimant: { nom: 'Aimant à plumes', duree: 11 }, eclaircie: { nom: 'Éclaircie', duree: 0 }, or: { nom: 'Plume d’or', duree: 0 },
+};
+
+export function creerMonde(ix, regle, graine) {
+  const { TR, CL, sols, montagne } = ix, LONG = TR.length * CL;
+  const lire = (h, u) => { const i = clamp(Math.floor(u), 0, h.length - 2); return lerp(h[i], h[i + 1], clamp(u - i, 0, 1)); };
+  const sol = x => x < 0 ? lire(montagne, (x + 1200) / 4) : lire(sols[Math.floor(mod(x, LONG) / CL)], mod(x, CL) / 3);
+  const type = x => x < 0 ? 'montagne' : TR[Math.floor(mod(x, LONG) / CL)][Math.floor(mod(x, CL) / 300)];
+
+  // Vent de pente, calculé une fois tous les 10 : le vent vient de la droite et remonte ce qui lui fait face
+  const PAS = 10, X0 = -1200, N = Math.round((LONG - X0) / PAS), face = new Float32Array(N), crete = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const x = X0 + i * PAS; let s = 0, m = 0; for (let d = -30; d <= 30; d += 10) s += clamp((sol(x + d - 5) - sol(x + d + 5)) / 10, -1.1, 1.1) / 7; for (let d = -260; d <= 20; d += 10) m = Math.max(m, x + d > X0 ? sol(x + d) : 0); face[i] = Math.abs(s) < .12 ? 0 : s; crete[i] = Math.min(m, 300); }
+  const cran = x => clamp(Math.floor(((x < 0 ? x : mod(x, LONG)) - X0) / PAS), 0, N - 1);
+  function pente(x, h) { const i = cran(x), f = face[i]; if (!f) return 0; const a = h - sol(x), k = (1 - st01(crete[i] + 25, crete[i] + 95, h)) * Math.exp(-Math.max(0, a - 45) / 110); return f > 0 ? Math.min(1, f * 1.35) * 30 * k : Math.max(-1, f) * 7 * k; }
+
+  // Thermiques : endormis, ils naissent quand on approche, vivent, s'épuisent, puis se reposent
+  const thermiques = new Map(), visibles = [];
+  function thermique(n) { // n : numéro de terrain (300 de large)
+    if (n < 0) return null; let q = thermiques.get(n); if (q !== undefined) return q; const s = SOURCES[type(n * 300 + 1)]; if (!s) { thermiques.set(n, null); return null; }
+    const r = hasard(graine + n * 31); q = { n, x: n * 300 + s[2], f: s[0] * (.9 + r() * .2), r: s[1] * regle.rayon, k: 0, vie: 0, etat: 'dort', att: 0, ph: r() * TAU, w: .5 + r() * .22, alea: r() }; thermiques.set(n, q); return q;
+  }
+  const derive = (q, h, t) => q.x + h * .05 + Math.sin(t * q.w + q.ph) * regle.noyau * clamp(h / 130, .15, 1); // le noyau se promène : il faut le suivre
+  function maj(dt, x, t) {
+    visibles.length = 0; const a = Math.floor((x - 1000) / 300), b = Math.floor((x + 1500) / 300);
+    for (let n = Math.max(0, a); n <= b; n++) { const q = thermique(n); if (!q) continue; visibles.push(q); const d = Math.abs(q.x - x);
+      if (q.etat === 'dort') { if (d < 620) { q.etat = 'vit'; q.vie = regle.vie * (.85 + q.alea * .4); } }
+      else if (q.etat === 'vit') { q.k = Math.min(1, q.k + dt / 1.6); q.vie -= dt * (d < 120 ? 1 : d < 700 ? .12 : .5); if (q.vie <= 0) q.etat = 'meurt'; }
+      else if (q.etat === 'meurt') { q.k = Math.max(0, q.k - dt / 2.6); if (!q.k) { q.etat = 'repos'; q.att = regle.repos; } }
+      else { q.att -= dt; if (q.att <= 0) q.etat = 'dort'; }
+    }
+  }
+  const air = { th: 0, pente: 0, agit: 0, source: null };
+  function lireAir(x, h, t) {
+    let w = 0, ag = 0, src = null; for (const q of visibles) { if (q.k < .02) continue; const d = Math.abs(x - derive(q, h, t)); if (d > 150) continue; const g = q.f * q.k * Math.exp(-((d / q.r) ** 2)); w += g; if (g > 3) src = q; ag = Math.max(ag, (1 - d / 150) * q.k); }
+    const a = h - sol(x); w *= (1 - st01(PLAFOND - 45, PLAFOND + 15, h) * .9) * lerp(.35, 1, st01(10, 90, a)); const k = type(x); if (k === 'lac' || k === 'foret') w -= 3.5;
+    air.th = w; air.pente = pente(x, h); air.agit = ag; air.source = src; return air;
+  }
+
+  // Plumes et ballons, posés par tronçon de 900 : toujours les mêmes pour une même graine
+  const troncons = new Map();
+  function troncon(i) {
+    let o = troncons.get(i); if (o) return o; o = { plumes: [], ballons: [] }; troncons.set(i, o); const r = hasard(graine * 3 + i * 101 + 7), x0 = i * CL, p = (x, h, or = false) => o.plumes.push({ x, h: Math.max(h, sol(x) + 11), or, pris: false });
+    if (i === -1) { for (let k = 0; k < 7; k++) p(-400 + k * 34, 262 - k * 13); return o; } if (i < -1) return o;
+    TR[mod(i, TR.length)].forEach((k, n) => { const x = x0 + n * 300;
+      if (k === 'crete' || k === 'falaise') { const c = k === 'crete' ? 205 : 150; for (let q = 0; q < 6; q++) p(x + c + q * 13, sol(x + c + q * 13) + 26 + (5 - q) * 5); p(x + (k === 'crete' ? 176 : 130), sol(x + 176) + 34, true); }
+      else if (k === 'prairie' && r() < .75) for (let q = 0; q < 8; q++) p(x + 30 + q * 30, sol(x + 30 + q * 30) + 13); // rase-mottes
+      else if (k === 'cables') { p(x + 125, sol(x + 125) + 112, true); p(x + 150, sol(x + 150) + 110, true); p(x + 175, sol(x + 175) + 112, true); }
+      else if (SOURCES[k]) { const c = x + SOURCES[k][2]; for (let q = 0; q < 7; q++) p(c + Math.sin(q * 1.5) * 24 + q * 2, 130 + q * 34); }
+      else if (r() < .7) { const haut = 150 + r() * 90; for (let q = 0; q < 10; q++) { const v = q / 9; p(x + 10 + v * 300, haut - Math.sin(v * Math.PI) * 88 + v * 12); } } // plongée puis ressource
+    });
+    const sortes = regle.orage === Infinity ? ['bulle', 'vent', 'aimant', 'or', 'or'] : ['bulle', 'vent', 'secours', 'aimant', 'eclaircie', 'or'];
+    for (let q = 0; q < (r() < .45 ? 2 : 1); q++) { const x = x0 + 130 + r() * 660; o.ballons.push({ sorte: sortes[Math.floor(r() * sortes.length)], x, h: Math.max(sol(x) + 45, 90 + r() * 230), ph: r() * TAU, pris: false }); }
+    return o;
+  }
+  /** Première zone posable à partir de x, pour le treuil. */
+  return { sol, type, TR, CL, LONG, maj, lireAir, pente, derive, visibles, troncon, thermique, get mesurePente() { return { face, crete, X0, PAS }; } };
+}
