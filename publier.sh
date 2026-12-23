@@ -15,7 +15,7 @@ marquer "$t/index.html"; marquer "$t/sw.js"; marquer "$t/jeu-$n/main.js"; marque
 git push origin main
 parent=$(git rev-parse -q --verify refs/heads/gh-pages || true)
 index=$(mktemp -u); export GIT_INDEX_FILE="$index"
-git --work-tree="$t" add -A -f .
+depot=$(git rev-parse --absolute-git-dir); (cd "$t" && git --git-dir="$depot" --work-tree=. add -A -f .)
 arbre=$(git write-tree); unset GIT_INDEX_FILE; rm -f "$index"
 site=$(git commit-tree "$arbre" ${parent:+-p "$parent"} -m "Mise en ligne de $n")
 git update-ref refs/heads/gh-pages "$site"
