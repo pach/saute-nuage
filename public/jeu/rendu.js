@@ -70,7 +70,7 @@ function canvas2d(ecran) {
       if (a <= 0) return; c.globalAlpha = Math.min(1, a); const s = coul ? colorer(t, sx, sy, sw, sh, coul) : t.img, r = coul ? 1 : t.r, X = coul ? 0 : sx * r, Y = coul ? 0 : sy * r;
       if (mir) { c.save(); c.translate(2 * x + w, 0); c.scale(-1, 1); } c.drawImage(s, X, Y, sw * r, sh * r, x, y, w, h); if (mir) c.restore();
     },
-    trait(t, sx, sy, sw, sh, x0, y0, x1, y1, ep, a, coul) { if (a <= 0) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0)); c.drawImage(colorer(t, sx, sy, sw, sh, coul), 0, 0, sw, sh, 0, -ep / 2, Math.hypot(x1 - x0, y1 - y0), ep); c.restore(); },
+    trait(t, sx, sy, sw, sh, x0, y0, x1, y1, ep, a, coul) { if (a <= 0) return; c.save(); c.globalAlpha = Math.min(1, a); c.translate(x0, y0); c.rotate(Math.atan2(y1 - y0, x1 - x0)); const s = coul ? colorer(t, sx, sy, sw, sh, coul) : t.img, r = coul ? 1 : t.r; c.drawImage(s, coul ? 0 : sx * r, coul ? 0 : sy * r, sw * r, sh * r, 0, -ep / 2, Math.hypot(x1 - x0, y1 - y0), ep); c.restore(); },
     biais(t, sx, sy, sw, sh, xh, yh, xb, yb, l, a, coul) { this.img(t, sx, sy, sw, sh, (xh + xb) / 2 - l, yh, l * 2, yb - yh, a, false, coul); },
     fin() { c.globalAlpha = 1; return 0; },
   };

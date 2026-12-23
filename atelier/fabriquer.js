@@ -22,6 +22,7 @@ function objets(){ const o={}, m=(k,w,h,fn,s=2)=>{ seed(k.length*37+k.charCodeAt
   m('fleche',28,24,()=>{ line([[-9,-8],[0,4],[9,-8]],'#fffaf0',6,1,.1); line([[-9,-8],[0,4],[9,-8]],'#e2492c',3,1,.1); });
   m('eclair',60,190,()=>{ const p=poly([[14,-90],[-4,-34],[12,-30],[-14,24],[6,28],[-20,88]],4).slice(0,-46); line(p,'#ffe9a0',7,.55,.2); line(p,'#fffdf0',2.8,1,.2); });
   m('treuil',60,40,()=>{ solid(poly([[-22,12],[-22,-4],[18,-4],[22,12]],3),{fill:'#e8a13c',shade:'#96561c',edge:INK,w:1.2}); solid(oval(-2,-6,11,11),{fill:'#cfd6e2',shade:'#66708a',edge:INK,w:1.2}); solid(oval(-2,-6,4,4),{fill:'#7d86a0',edge:INK,w:1}); [-14,14].forEach(x=>solid(oval(x,13,5,5),{fill:'#4b5468',edge:INK,w:1})); });
+  m('manche',44,18,()=>{ const sk=[[-19,6.6],[-10,5.8],[-1,5],[8,4.2],[17,3.3]]; for(let i=0;i<4;i++){ const [a,q]=sk[i],[d,f]=sk[i+1]; solid(poly([[a,-q],[d,-f],[d,f],[a,q]],2),{fill:i%2?'#fffaf0':'#ef5a34',shade:i%2?'#b3a6bb':'#94222c',edge:'#5b2a30',w:.8,gap:2,len:5,al:.4,sh:[0,-2]}); } });
   m('feuille',16,12,()=>solid(smooth([[-6,2],[-1,-4],[6,-3],[2,3]],1,1),{fill:'#d9b24a',edge:'#7a5a2a',w:.8}));
   o.cu=cumulus(); o.wi=wisps(); E=ENVS.orage; o.cb=cb(); E=ENVS.midi; D=0;
   // formes blanches, colorées par la carte graphique

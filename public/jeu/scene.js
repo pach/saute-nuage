@@ -38,7 +38,10 @@ export function creerScene(R, art) {
   }
 
   // souffle du vent qui remonte une pente : la seule indication visible du vol de pente
-  function souffles(m, t) { const { face, X0: x0, PAS } = m.mesurePente, a = cam.x - W / 2 / cam.z, b = cam.x + W / 2 / cam.z; for (let x = Math.ceil(a / 34) * 34; x < b; x += 34) { const i = Math.floor(((x < 0 ? x : mod(x, m.LONG)) - x0) / PAS); if (i < 0 || i >= face.length || face[i] < .3) continue; for (let k = 0; k < 2; k++) { const u = mod(t * .42 + x * .0137 + k * .5, 1), xx = x + 16 - u * 34, h = m.sol(xx) + 9 + k * 15 + u * 26, X = sx(xx), Y = sy(h); trait('trait', X + 13 * cam.z, sy(h - 17 * face[i]), X, Y, 4.2, .9 * Math.sin(u * PI) * Math.min(1, face[i] * 1.5), [255, 255, 250]); } } }
+  function souffles(m, t) { const { face, X0: x0, PAS } = m.mesurePente, d = m.vent < 0 ? 1 : -1, fo = Math.min(1, Math.abs(m.vent) * 1.2); if (fo < .1) return; const a = cam.x - W / 2 / cam.z, b = cam.x + W / 2 / cam.z; for (let x = Math.ceil(a / 34) * 34; x < b; x += 34) { const i = Math.floor(((x < 0 ? x : mod(x, m.LONG)) - x0) / PAS); if (i < 0 || i >= face.length || face[i] * d < .3) continue; const pe = face[i] * d; for (let k = 0; k < 2; k++) { const u = mod(t * .42 + x * .0137 + k * .5, 1), xx = x + d * (16 - u * 34), h = m.sol(xx) + 9 + k * 15 + u * 26, X = sx(xx), Y = sy(h); trait('trait', X + d * 13 * cam.z, sy(h - 17 * pe), X, Y, 4.2, .9 * fo * Math.sin(u * PI) * Math.min(1, pe * 1.5), [255, 255, 250]); } } }
+
+  // manche à air : couchée par le vent, pendante quand il tombe
+  function manche(m, x, h, L, t) { const X = sx(x); if (X < -60 || X > W + 60) return; const w = m.vent, f = Math.min(1, Math.abs(w) * 1.15), an = lerp(1.5, .1, f) + Math.sin(t * (3 + 5 * f) + x) * (.03 + .06 * f), Y = sy(m.sol(x) + h), s = w < 0 ? -1 : 1, l = L * cam.z; trait('manche', X, Y, X + s * Math.cos(an) * l, Y + Math.sin(an) * l, l * 18 / 44, 1); }
 
   function dessiner(jeu, t, { menu = false, detail = 2, jour = null } = {}) {
     const { v, monde: m } = jeu, z = cam.z, a = Math.max(0, v.h - m.sol(v.x)), h = clamp((1.9 - z) / 1.38, 0, 1), S = lerp(15.5, 10.8, h), pied = lerp(1.25, 2.02, v.deb) * S, gy = lerp(212, 150, h); base = gy + a * z + pied + (v.h - a) * z;
@@ -51,14 +54,15 @@ export function creerScene(R, art) {
     if (sx(60) > 0) { const s = im.mont; R.img(s, 0, 0, s.w, s.h, sx(0) - s.ox * z, base - s.oy * z, s.w * z, s.h * z); } const yb = base + 137 * z; if (yb < HT) rect(0, yb, W, HT - yb, [143, 180, 90]);
     if (jour) { const c = { matin: [255, 214, 160, .13], midi: [0, 0, 0, 0], soir: [255, 128, 70, .2] }, A = c[jour.a], B = c[jour.b], k = jour.k, q = A[3] * (1 - k) + B[3] * k; if (q > .01) rect(0, 0, W, HT, k > .5 && B[3] ? B : A[3] ? A : B, q); } else if (sombre > .02) rect(0, 0, W, HT, [58, 60, 100], sombre * .3);
     if (detail) souffles(m, t);
+    manche(m, -500, 41, 28, t); for (let i = i0; i <= i1; i++) m.TR[mod(i, m.TR.length)].forEach((k, n) => { if (k === 'atterro') manche(m, i * m.CL + n * 300 + 246, 53, 40, t); });
 
-    const vis = m.visibles.filter(q => { const X = sx(q.x); return q.k > .02 && X > -170 && X < W + 170; });
+    const vis = m.visibles.filter(q => { const X = sx(q.x); return q.k > .02 && X > -170 && X < W + 170 + 180 * z; }); // marge à droite : les colonnes penchent vers la gauche
     const air = () => { for (const q of vis) colonne(q, m, t, detail > 1 ? 7 : 4); for (const q of vis) { const X = sx(m.derive(q, q.plafond, t)), y = sy(q.plafond + 12), gros = .8 + .4 * q.vigueur; if (y < -30) continue; if (q.etat === 'meurt' && q.k < .5) obj('wi', X, y - 20, .7 * z + .3, .5 + q.k); else obj('cu', X, y, (.35 + .65 * q.k) * (.75 * z + .42) * gros); const an = t * 1.1 + q.ph, hb = 210 + 60 * Math.sin(t * .13 + q.ph); if (detail && q.k > .5) { const c = Math.cos(an); obj('buse' + (Math.abs(Math.sin(an)) > .7 ? 0 : c > 0 ? 1 : 2), sx(m.derive(q, hb, t)) + Math.sin(an) * q.r * z, sy(hb) + c * 5 * z, .5 * z + .22, 1, undefined, c < 0); } } };
     // plumes et ballons
     if (!menu) for (let i = Math.floor((cam.x - g) / m.CL); i <= i1; i++) { const o = m.troncon(i); for (const p of o.plumes) { if (p.pris) continue; const X = sx(p.x), Y = sy(p.h); if (X > -20 && X < W + 20 && Y > -20 && Y < HT + 20) obj(p.or ? 'plume-or' : 'plume', X, Y + Math.sin(t * 3 + p.x) * 2, .42 * z + .42); } for (const b of o.ballons) { if (b.pris) continue; const X = sx(b.x), Y = sy(b.h) + Math.sin(t * 1.6 + b.ph) * 4; if (X > -40 && X < W + 40 && Y > -50 && Y < HT + 50) obj('b-' + b.sorte, X, Y, .5 * z + .5); } }
     const px = sx(v.x), py = sy(v.h) - pied, vol = v.ph === 'vol';
     if (vol || v.ph === 'treuil') { const gs = sy(m.sol(v.x)); obj('ombre', px, gs + 5 * z, .62 * z + .25, .24, [30, 45, 45]); }
-    if (vol && !menu && a < 170 && Math.abs(v.om) < .5 && v.vs > 2) { const s = Math.cos(v.th) >= 0 ? 1 : -1; let x = v.x, y = v.h; for (let i = 0; i < 90 && y > m.sol(x); i++) { x += s * v.v * .16; y -= v.vs * .16; } obj('fleche', sx(x), sy(m.sol(x)) - 12, .8); }
+    if (vol && !menu && a < 170 && Math.abs(v.om) < .5 && v.vs > 2) { const s = Math.cos(v.th) >= 0 ? 1 : -1; let x = v.x, y = v.h; for (let i = 0; i < 90 && y > m.sol(x); i++) { x += (s * v.v + m.vent * 10) * .16; y -= v.vs * .16; } obj('fleche', sx(x), sy(m.sol(x)) - 12, .8); }
     if (v.ph === 'treuil' && v.hisse) { const X = sx(v.hisse.x), Y = sy(m.sol(v.hisse.x)); obj('treuil', X, Y - 8 * z, .55 * z + .2); let ax = px, ay = py + S * .3; for (let i = 1; i <= 8; i++) { const u = i / 8, x = lerp(px, X, u), y = lerp(py + S * .3, Y - 10, u) + Math.sin(u * PI) * 14; trait('fil', ax, ay, x, y, 2.6, .85, [51, 65, 92]); ax = x; ay = y; } }
 
     const sol = !vol && !v.avale, pose = v.ph === 'pose', psi = v.th + .55 * Math.cos(v.th);

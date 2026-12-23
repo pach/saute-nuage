@@ -9,7 +9,7 @@
 
 <div id="hud" hidden>
   <div id="gauche"><strong id="score">0</strong><span id="sous-score"></span><span id="orage" hidden></span><div id="actifs"></div></div>
-  <div id="instruments"><strong id="vario"></strong><span><span id="hauteur"></span> <span id="vitesse"></span></span></div>
+  <div id="instruments"><strong id="vario"></strong><span><span id="hauteur"></span> <span id="vitesse"></span></span><span id="brise"></span></div>
   <div id="milieu"><button id="b-pause" type="button" aria-label="Pause"><i></i></button><p id="message" aria-live="polite"></p><b id="combo" hidden></b></div>
   <div id="annonces" aria-hidden="true"></div>
 </div>
@@ -40,10 +40,10 @@
     <p><b>Freins, à droite.</b> Glisse le pouce : les mains s’arrêtent sur quatre crans. Lève le pouce, elles remontent. Bras hauts pour filer, poids des mains pour chuter moins vite, mousquetons pour serrer le virage et se poser, sous les fesses pour l’arrondi, tout près du sol. Plus haut, l’aile décroche.</p>
     <p><b>Accélérer, à gauche.</b> Garde appuyé. Freine ensuite d’un coup : la vitesse devient de la hauteur.</p>
     <p><b>Tourner.</b> Un appui bref fait demi-tour, un appui gardé enroule.</p>
-    <p><b>Monter.</b> Le noyau d’un thermique se promène et finit par s’éteindre. Un nuage haut et gros signale un thermique fort, qui monte plus haut. Le vent remonte aussi les pentes tournées vers la droite : longe-les en faisant des demi-tours.</p>
+    <p><b>Monter.</b> Le noyau d’un thermique se promène et finit par s’éteindre. Un nuage haut et gros signale un thermique fort, qui monte plus haut. Quand le vent se lève, la colonne penche : suis-la en montant. Le vent remonte aussi les pentes qui lui font face : longe-les en faisant des demi-tours. Il tourne, et tombe parfois : regarde la manche à air.</p>
     <p><b>Plumes.</b> Chacune rejoint ta bourse, même si tu t’écrases. Une dorée en vaut cinq. Dépense-les au hangar.</p>
   </div><ul>
-    <li><i data-objet="b-bulle" data-z=".32"></i>Bulle d’air chaud, tu montes</li><li><i data-objet="b-vent" data-z=".32"></i>Vent dans le dos</li><li><i data-objet="b-secours" data-z=".32"></i>Parachute de secours, sauve d’un crash</li><li><i data-objet="b-aimant" data-z=".32"></i>Aimant à plumes</li><li><i data-objet="b-eclaircie" data-z=".32"></i>Éclaircie, l’orage recule</li><li><i data-objet="b-or" data-z=".32"></i>Plume d’or, 100 points</li>
+    <li><i data-objet="b-bulle" data-z=".32"></i>Bulle d’air chaud, tu montes</li><li><i data-objet="b-vent" data-z=".32"></i>Grosse rafale qui te pousse</li><li><i data-objet="b-secours" data-z=".32"></i>Parachute de secours, sauve d’un crash</li><li><i data-objet="b-aimant" data-z=".32"></i>Aimant à plumes</li><li><i data-objet="b-eclaircie" data-z=".32"></i>Éclaircie, l’orage recule</li><li><i data-objet="b-or" data-z=".32"></i>Plume d’or, 100 points</li>
   </ul></div><button class="retour" type="button">Retour</button></section>
 
 <section id="reglages" class="feuille" hidden><h2>Réglages</h2>
