@@ -33,7 +33,7 @@ export function ecran(nom) { document.body.dataset.ecran = nom; for (const k of 
 export function hud(jeu) {
   const { v, monde } = jeu, arcade = v.mode === 'arcade', vol = v.ph === 'vol' || v.ph === 'treuil';
   poser($('score'), arcade ? String(jeu.total()) : nb(jeu.km()) + ' km'); poser($('sous-score'), arcade ? nb(jeu.km()) + ' km' : v.plumes + (v.plumes > 1 ? ' plumes' : ' plume'));
-  voir($('instruments'), vol); if (vol) { const m = -v.vs / 8; poser($('vario'), (m < 0 ? '−' : '+') + nb(Math.abs(m)) + ' m/s'); $('vario').className = m > .1 ? 'monte' : ''; poser($('hauteur'), Math.round(Math.max(0, v.h - monde.sol(v.x)) * 1.5) + ' m'); poser($('vitesse'), Math.round(v.v * .6) + ' km/h'); }
+  voir($('instruments'), vol); if (vol) { const m = -v.vs / 8; poser($('vario'), (m < 0 ? '−' : '+') + nb(Math.abs(m)) + ' m/s'); $('vario').className = m > .1 ? 'monte' : ''; poser($('hauteur'), Math.round(Math.max(0, v.h - monde.sol(v.x)) * 1.5) + ' m'); poser($('vitesse'), Math.round(v.v * .6) + ' km/h'); const w = monde.vent; poser($('brise'), Math.abs(w) < .15 ? 'Sans vent' : w < 0 ? '← Vent' : 'Vent →'); }
   voir($('orage'), v.orage != null && v.ph === 'vol'); if (v.orage != null) { const d = v.x - v.orage; poser($('orage'), 'Orage à ' + Math.max(0, Math.round(d * .25) * 10) + ' m'); $('orage').classList.toggle('pres', d < 350); }
   poser($('message'), v.msg); voir($('combo'), arcade && v.combo > 1); poser($('combo'), '×' + v.combo); $('combo').style.opacity = clamp(v.comboT / 2, .25, 1);
   for (const k of ['bulle', 'vent', 'aimant', 'secours']) { const e = $('actif-' + k); voir(e, v[k] > 0); poser(e.lastChild, k === 'secours' ? '' : String(Math.ceil(v[k]))); }
