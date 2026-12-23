@@ -9,7 +9,7 @@ n=$(git rev-parse --short HEAD)
 if [ "$1" = essai ]; then t=$2; else t=$(mktemp -d); fi
 git archive HEAD:public | tar -x -C "$t"
 cp -R "$t/jeu" "$t/jeu-$n"; cp "$t/style.css" "$t/style-$n.css"; cp "$t/img/index.json" "$t/img/index-$n.json"
-marquer() { sed -e "s/'dev'/'$n'/" -e "s#img/index\.json#img/index-$n.json#g" -e "s#style\.css#style-$n.css#g" -e "s#jeu/main\.js#jeu-$n/main.js#g" -e "s#\`jeu/#\`jeu-$n/#g" "$1" > "$t/.tmp" && cat "$t/.tmp" > "$1" && rm "$t/.tmp"; }
+marquer() { sed -e "s/VERSION = 'dev'/VERSION = '$n'/" -e "s#img/index\.json#img/index-$n.json#g" -e "s#style\.css#style-$n.css#g" -e "s#jeu/main\.js#jeu-$n/main.js#g" -e "s#\`jeu/#\`jeu-$n/#g" "$1" > "$t/.tmp" && cat "$t/.tmp" > "$1" && rm "$t/.tmp"; }
 marquer "$t/index.html"; marquer "$t/sw.js"; marquer "$t/jeu-$n/main.js"; marquer "$t/jeu/main.js"
 [ "$1" = essai ] && { echo "$n"; exit 0; }
 git push origin main
