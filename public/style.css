@@ -24,11 +24,11 @@ h1,h2,p{margin:0}strong,b,h2{font-weight:700}
 #cmds{position:fixed;inset:0;touch-action:none}#cmds button{touch-action:none}
 #zone-frein{position:absolute;top:60px;bottom:0;right:0;width:50%;touch-action:none}
 #pedales{position:absolute;left:var(--g);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
-#pedales button{width:112px;height:clamp(64px,23vh,96px);background:rgba(255,250,240,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px}
+#pedales button{width:112px;height:clamp(58px,23vh,96px);height:clamp(58px,23dvh,96px);background:rgba(255,250,240,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px}
 #pedales small{font-size:12px;font-weight:500}#pedales button.bas{background:var(--soleil)}#tourner.eteint{opacity:.45}
 #frein{position:absolute;right:var(--d);bottom:max(14px,env(safe-area-inset-bottom));pointer-events:none;display:flex;align-items:center;gap:8px}
 #nom-cran{background:rgba(255,250,240,.78);border-radius:8px;padding:2px 8px;font-size:13px}
-#jauge{position:relative;width:58px;height:min(62vh,300px);display:grid;grid-template-rows:repeat(4,1fr);background:rgba(255,250,240,.72);border:1.6px solid var(--encre);border-radius:20px 24px 19px 26px;overflow:hidden}
+#jauge{position:relative;width:58px;height:min(62vh,300px);height:min(62dvh,300px);display:grid;grid-template-rows:repeat(4,1fr);background:rgba(255,250,240,.72);border:1.6px solid var(--encre);border-radius:20px 24px 19px 26px;overflow:hidden}
 #jauge i{border-bottom:1.4px dashed rgba(51,65,92,.45)}#jauge i:nth-child(4){border:0;background:rgba(210,63,35,.3)}
 #poignee{position:absolute;left:0;right:0;top:0;height:25%;transition:transform .08s ease-out}#poignee::after{content:"";position:absolute;inset:5px 6px;border-radius:14px 17px 13px 18px;background:var(--lagon);border:1.6px solid var(--encre)}
 #jauge[data-cran="2"] #poignee::after{background:var(--soleil)}#jauge[data-cran="3"] #poignee::after{background:var(--rouge)}
@@ -39,11 +39,12 @@ h1,h2,p{margin:0}strong,b,h2{font-weight:700}
 [data-mains^=une] #nom-cran{display:none}
 
 /* accueil : l'aile vole à gauche, le choix se fait à droite */
-#accueil{position:fixed;top:0;bottom:0;right:max(26px,env(safe-area-inset-right));width:min(48%,440px);display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,2.4vh,14px)}
-#titre{display:block;height:40vh;max-width:100%;object-fit:contain;margin:0 auto}
-.mode{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 18px;min-height:clamp(56px,17vh,82px);justify-content:center}.mode b{font-size:23px;line-height:1.1}.mode span{font-weight:500;font-size:14px}
+#accueil{position:fixed;top:0;bottom:0;right:max(26px,env(safe-area-inset-right));width:min(48%,440px);display:flex;flex-direction:column;justify-content:center;gap:clamp(5px,2.4vh,12px);padding:max(6px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom))}
+/* le titre rétrécit quand la hauteur manque (barre d'adresse), jamais les boutons */
+#accueil h1{flex:0 1 150px;min-height:0;display:flex;justify-content:center}#titre{display:block;height:100%;max-width:100%;object-fit:contain}.mode,nav{flex:none}
+.mode{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:4px 18px;min-height:52px;height:17%;max-height:82px;justify-content:center}.mode b{font-size:23px;line-height:1.1}.mode span{font-weight:500;font-size:14px}
 #m-arcade{background:var(--soleil)}
-nav{display:flex;gap:8px}nav button{flex:1;padding:6px 4px;font-size:14px;background:rgba(255,250,240,.86)}
+nav{display:flex;gap:8px}nav button{flex:1;padding:6px 4px;font-size:14px;min-height:40px;white-space:nowrap;background:rgba(255,250,240,.86)}
 #conseil{position:fixed;left:max(26px,env(safe-area-inset-left));bottom:14px;max-width:42%;font-size:13px;background:var(--papier);border-radius:8px;padding:6px 10px}#conseil:empty{display:none}
 .feuille{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100% - 40px));max-height:calc(100% - 16px);overflow:auto;background:var(--papier);border:1.8px solid var(--encre);border-radius:var(--main);padding:14px 20px;display:flex;flex-direction:column;gap:10px;font-weight:500}
 .feuille h2{font-size:22px}.feuille .retour{align-self:flex-start;min-width:120px}
@@ -62,3 +63,6 @@ nav{display:flex;gap:8px}nav button{flex:1;padding:6px 4px;font-size:14px;backgr
 /* le bilan laisse voir le pilote posé */
 #fin[data-cote=droit]{left:auto;right:var(--d);transform:translateY(-50%)}#fin[data-cote=gauche]{left:var(--g);transform:translateY(-50%)}
 #aide .retour{position:absolute;top:10px;right:16px}#aide{padding-bottom:10px}#aide .colonnes{font-size:13.5px;line-height:1.25}
+/* écrans très bas : panneaux resserrés, boutons d'action toujours visibles */
+.feuille>.rang{position:sticky;bottom:0;background:var(--papier)}
+@media (max-height:310px){.feuille{padding:7px 16px;gap:4px;max-height:calc(100% - 8px)}.feuille h2{font-size:19px}#fin-txt{display:none}#fin-total{font-size:25px}.etroite td{padding-block:0}.feuille button,.feuille select{min-height:40px;padding-block:5px}.choix{gap:0 24px}.choix label{min-height:40px}#aide .colonnes{font-size:12.5px;line-height:1.2}#aide .colonnes ul{gap:0}#aide .retour{top:6px}}
