@@ -32,12 +32,13 @@ async function monter() {
 
 // ---- tenue : seuls la voile et le pilote portés sont en mémoire
 let garderobe = {}, demande = 0;
-const planchesDe = p => ({ voile: Array.from({ length: ix.voiles[p.voile].planches }, (_, i) => `voile-${p.voile}-${i}`), pilote: Array.from({ length: ix.pilotes[p.pilote].planches }, (_, i) => `pilote-${p.pilote}-${i}`) });
+const planchesDe = p => ({ voile: Array.from({ length: ix.voiles[p.voile] }, (_, i) => `voile-${p.voile}-${i}`), pilote: Array.from({ length: ix.pilotes[p.pilote + '-' + p.sellette] }, (_, i) => `pilote-${p.pilote}-${p.sellette}-${i}`) });
+const nomTenue = (p, r) => r === 'voile' ? 'voile-' + p.voile : `pilote-${p.pilote}-${p.sellette}`;
 async function habiller(p, s = scene) {
-  const n = ++demande, rendu = R, petit = leger(), k = petit ? 2 : 1, noms = planchesDe(p), cle = { voile: p.voile + '/' + p.couleur, pilote: p.pilote }, neuf = {};
+  const n = ++demande, rendu = R, petit = leger(), k = petit ? 2 : 1, noms = planchesDe(p), cle = { voile: p.voile + '/' + p.couleur, pilote: p.pilote + '/' + p.sellette }, neuf = {};
   const jeter = l => l?.forEach(t => rendu.liberer(t));
   try {
-    for (const r of ['voile', 'pilote']) { if (garderobe[r]?.cle === cle[r]) continue; const l = []; neuf[r] = { cle: cle[r], planches: l, vues: ix[r + 's'][p[r]].vues };
+    for (const r of ['voile', 'pilote']) { if (garderobe[r]?.cle === cle[r]) continue; const l = []; neuf[r] = { cle: cle[r], planches: l, vues: null }; const q = await fetch(`img/${nomTenue(p, r)}.json?v=${ix.v}`); if (!q.ok) throw new Error('postures ' + q.status); neuf[r].vues = await q.json(); if (n !== demande) return;
       for (const nom of noms[r]) { let i = await image(nom, petit); if (n !== demande) return; if (r === 'voile' && p.couleur !== 'lagon') { let e = i; if (!(e instanceof HTMLCanvasElement)) { e = document.createElement('canvas'); e.width = i.width; e.height = i.height; e.getContext('2d', { willReadFrequently: true }).drawImage(i, 0, 0); i.close?.(); } i = hangar.teindre(e, p.couleur); } l.push(rendu.texture(i, i.width * k, i.height * k)); if (rendu.genre === 'WebGL') i.close?.(); } }
     if (n !== demande || rendu !== R) return; for (const r in neuf) { jeter(garderobe[r]?.planches); garderobe[r] = neuf[r]; delete neuf[r]; } s.habiller([garderobe.voile, garderobe.pilote]);
   } finally { for (const r in neuf) jeter(neuf[r].planches); }
@@ -68,7 +69,7 @@ const dire = (k, d) => DIT[k]?.(d);
 
 // ---- écrans
 function accueil() { encaisser(); comptoir.compter(); etat = 'accueil'; son.taire(); relacher(); jeu = creerVol(ix, 'balade', 4, () => {}); Object.assign(jeu.v, { ph: 'vol', x: 500, h: 230, v: 40, deb: 0, gonf: 1 }); scene.caler(jeu.v, true); ui.montrerRecords(); ui.ecran('accueil'); }
-function lancer(m) { encaisser(); mode = m; son.ouvrir(); pleinEcran(); jeu = creerVol(ix, m, m === 'arcade' ? 1 + Math.floor(Math.random() * 9999) : 1 + Math.floor(Math.random() * 9999), dire, hangar.AILES[hangar.porte().voile]); scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille(); }
+function lancer(m) { encaisser(); mode = m; son.ouvrir(); pleinEcran(); jeu = creerVol(ix, m, m === 'arcade' ? 1 + Math.floor(Math.random() * 9999) : 1 + Math.floor(Math.random() * 9999), dire, hangar.reglage(hangar.porte())); scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille(); }
 function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; encaisser(); son.taire(); relacher(); ui.ecran('pause'); }
 function reprendre() { if (etat !== 'pause') return; son.ouvrir(); etat = 'jeu'; ui.ecran('jeu'); veille(); }
 function rejouer() { if (mode === 'arcade') return lancer(mode); son.ouvrir(); jeu.treuiller(); finVue = false; ui.cran(0); ui.ecran('jeu'); }
@@ -131,7 +132,7 @@ async function demarrer() {
   appliquer(); qualite(); avance(.03); const r = await fetch('img/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
   await monter(); accueil(); $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
-  const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...p.voile, ...p.pilote]) fetch(`img/${n}.webp?v=${ix.v}`).catch(() => {}); };
+  const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };
   if (isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', retenir);
   if (isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('hors connexion indisponible', e));
 }
