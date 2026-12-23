@@ -25,8 +25,15 @@
   <button class="mode" id="m-arcade" type="button"><b>Arcade</b><span id="rec-arcade"></span></button>
   <button class="mode" id="m-balade" type="button"><b>Au gré du vent</b><span id="rec-balade"></span></button>
   <nav><button id="b-aide" type="button">Comment jouer</button><button id="b-reglages" type="button">Réglages</button><button id="b-installer" type="button">Installer</button></nav>
+  <button id="b-hangar" class="bourse" type="button">Hangar <i data-objet="plume" data-z=".36"></i><b>0</b></button>
   <p id="conseil" role="status"></p>
 </main>
+
+<section id="hangar" hidden aria-label="Hangar">
+  <div class="barre"><button id="quitter-hangar" type="button">Retour</button><div id="rayons"><button type="button" data-rayon="voile">Voiles</button><button type="button" data-rayon="couleur">Couleurs</button><button type="button" data-rayon="pilote">Pilotes</button></div><span class="bourse"><i data-objet="plume" data-z=".36"></i><b>0</b></span></div>
+  <div id="etal"></div>
+  <div id="fiche"><div><h2 id="article-nom"></h2><p id="article-txt" role="status"></p></div><ul id="notes"></ul><button id="acheter" type="button"></button></div>
+</section>
 
 <section id="aide" class="feuille" hidden><h2>Comment jouer</h2>
   <div class="colonnes"><div>
@@ -34,6 +41,7 @@
     <p><b>Accélérer, à gauche.</b> Garde appuyé. Freine ensuite d’un coup : la vitesse devient de la hauteur.</p>
     <p><b>Tourner.</b> Un appui bref fait demi-tour, un appui gardé enroule.</p>
     <p><b>Monter.</b> Le noyau d’un thermique se promène et finit par s’éteindre. Le vent remonte aussi les pentes tournées vers la droite : longe-les en faisant des demi-tours.</p>
+    <p><b>Plumes.</b> Chacune rejoint ta bourse, même si tu t’écrases. Une dorée en vaut cinq. Dépense-les au hangar.</p>
   </div><ul>
     <li><i data-objet="b-bulle" data-z=".32"></i>Bulle d’air chaud, tu montes</li><li><i data-objet="b-vent" data-z=".32"></i>Vent dans le dos</li><li><i data-objet="b-secours" data-z=".32"></i>Parachute de secours, sauve d’un crash</li><li><i data-objet="b-aimant" data-z=".32"></i>Aimant à plumes</li><li><i data-objet="b-eclaircie" data-z=".32"></i>Éclaircie, l’orage recule</li><li><i data-objet="b-or" data-z=".32"></i>Plume d’or, 100 points</li>
   </ul></div><button class="retour" type="button">Retour</button></section>
@@ -48,7 +56,7 @@
 
 <section id="pause" class="feuille etroite" hidden><h2>Pause</h2><button id="reprendre" type="button">Reprendre</button><button id="recommencer" type="button">Recommencer</button><button class="menu" type="button">Accueil</button></section>
 
-<section id="fin" class="feuille etroite" hidden><h2 id="fin-titre"></h2><p id="fin-txt"></p><p id="fin-record">Nouveau record</p><strong id="fin-total"></strong><table><tbody id="fin-lignes"></tbody></table><div class="rang"><button id="rejouer" type="button">Rejouer</button><button class="menu" type="button">Accueil</button></div></section>
+<section id="fin" class="feuille etroite" hidden><h2 id="fin-titre"></h2><p id="fin-txt"></p><p id="fin-record">Nouveau record</p><strong id="fin-total"></strong><p id="fin-bourse"><i data-objet="plume" data-z=".36"></i><span></span></p><table><tbody id="fin-lignes"></tbody></table><div class="rang"><button id="rejouer" type="button">Rejouer</button><button class="menu" type="button">Accueil</button></div></section>
 
 <div id="attente" role="progressbar" aria-label="Chargement du jeu" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
 <svg viewBox="0 0 400 130" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M10 112 L52 84 L74 92 L118 46 L136 60 L160 36 L196 82 L216 70 L262 26 L286 58 L304 50 L346 92 L390 108" stroke="#b9cdd6" stroke-width="2.5"/><path id="crete" pathLength="100" d="M10 112 L52 84 L74 92 L118 46 L136 60 L160 36 L196 82 L216 70 L262 26 L286 58 L304 50 L346 92 L390 108" stroke="#33415c" stroke-width="4" stroke-dasharray="100" stroke-dashoffset="100"/></g></svg>

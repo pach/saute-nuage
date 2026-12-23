@@ -2,6 +2,7 @@
 import { clamp, memoire } from './outils.js';
 import { CRANS } from './vol.js';
 import { BONUS } from './monde.js';
+import { plumes } from './hangar.js';
 
 export const $ = id => document.getElementById(id);
 const nb = (v, d = 1) => v.toFixed(d).replace('.', ',');
@@ -27,7 +28,7 @@ export function preparer(ix, adresse) {
   if (!$('actifs').children.length) for (const k of ['bulle', 'vent', 'aimant', 'secours']) { const d = document.createElement('div'); d.id = 'actif-' + k; d.hidden = true; const i = document.createElement('i'), b = document.createElement('b'); vignette(i, 'b-' + k, .3); d.append(i, b); $('actifs').append(d); }
 }
 
-export function ecran(nom) { document.body.dataset.ecran = nom; for (const k of ['accueil', 'pause', 'fin', 'aide', 'reglages']) voir($(k), nom === k); voir($('hud'), ['jeu', 'pause', 'fin'].includes(nom)); voir($('cmds'), nom === 'jeu'); voir($('b-pause'), nom === 'jeu'); }
+export function ecran(nom) { document.body.dataset.ecran = nom; for (const k of ['accueil', 'pause', 'fin', 'aide', 'reglages', 'hangar']) voir($(k), nom === k); voir($('hud'), ['jeu', 'pause', 'fin'].includes(nom)); voir($('cmds'), nom === 'jeu'); voir($('b-pause'), nom === 'jeu'); }
 
 export function hud(jeu) {
   const { v, monde } = jeu, arcade = v.mode === 'arcade', vol = v.ph === 'vol' || v.ph === 'treuil';
@@ -47,6 +48,6 @@ export function fin(jeu, neuf) {
   const f = jeu.v.fin, arcade = jeu.v.mode === 'arcade'; poser($('fin-titre'), f.titre); $('fin-titre').className = f.ok ? 'bien' : 'mal'; poser($('fin-txt'), f.txt);
   poser($('fin-total'), arcade ? f.total + ' points' : nb(f.km, 2) + ' km'); const l = arcade ? [['Distance', `${nb(f.km, 2)} km`, f.distance], ['Figures et plumes', `${f.figures} et ${f.plumes}`, Math.round(f.pts)], ['Atterrissage', f.bonus < 0 ? 'vol perdu' : f.bonus ? `+${Math.round(f.bonus * 100)} %` : 'sans bonus', f.total - f.distance - Math.round(f.pts)]] : [['Temps de vol', temps(f.temps), ''], ['Plumes', String(f.plumes), ''], ['Figures', String(f.figures), '']];
   $('fin-lignes').replaceChildren(...l.map(q => { const tr = document.createElement('tr'); q.forEach((t, i) => { const c = document.createElement(i ? 'td' : 'th'); c.textContent = typeof t === 'number' ? (t < 0 ? '−' : '+') + Math.abs(t) : t; tr.append(c); }); return tr; }));
-  voir($('fin-record'), neuf); poser($('rejouer'), arcade ? 'Rejouer' : 'Redécoller au treuil'); ecran('fin');
+  poser($('fin-bourse').lastChild, f.plumes ? `+${f.plumes}, ${plumes()} au hangar` : `${plumes()} au hangar`); voir($('fin-record'), neuf); poser($('rejouer'), arcade ? 'Rejouer' : 'Redécoller au treuil'); ecran('fin');
 }
 export { BONUS };

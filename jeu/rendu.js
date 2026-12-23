@@ -37,6 +37,7 @@ function webgl(ecran, gl) {
       for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       return { id, w, h };
     },
+    liberer(t) { if (t === tex) { n = 0; tex = null; } gl.deleteTexture(t.id); },
     debut() { appels = 0; },
     img(t, sx, sy, sw, sh, x, y, w, h, a = 1, mir = false, coul) {
       if (t !== tex || n >= MAX) { vider(); tex = t; } let o = n++ * 20; const c = coul ? teinte(a, coul) : T(a); let s0 = sx / t.w, s1 = (sx + sw) / t.w; const t0 = sy / t.h, t1 = (sy + sh) / t.h; if (mir) { const q = s0; s0 = s1; s1 = q; }
@@ -63,6 +64,7 @@ function canvas2d(ecran) {
     genre: 'Canvas 2D', maxTexture: 4096,
     taille(l) { k = ecran.width / l; },
     texture(img, w = img.width, h = img.height) { return { img, w, h, r: img.width / w }; },
+    liberer(t) { t.img.close?.(); },
     debut() { c.setTransform(k, 0, 0, k, 0, 0); },
     img(t, sx, sy, sw, sh, x, y, w, h, a = 1, mir = false, coul) {
       if (a <= 0) return; c.globalAlpha = Math.min(1, a); const s = coul ? colorer(t, sx, sy, sw, sh, coul) : t.img, r = coul ? 1 : t.r, X = coul ? 0 : sx * r, Y = coul ? 0 : sy * r;
