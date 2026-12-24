@@ -4,6 +4,8 @@ import { cos, hypot } from './calcul.js';
 
 /** S : unité de dessin du pilote ; pied : hauteur du bassin au-dessus du point de vol. En pixels, pour un zoom donné. */
 export function pilote(z, deb) { const h = clamp((1.9 - z) / 1.38, 0, 1), S = lerp(15.5, 10.8, h); return { h, S, pied: lerp(1.25, 2.02, deb) * S }; }
+/** Recul de la caméra selon la hauteur de vol. Il compte dans la simulation : de loin, le pilote dessiné occupe plus de place et ramasse plus large. */
+export const zoomVers = (z, haut, dt, maxi = 1.9) => z + (clamp(150 / Math.max(haut, 1), .52, maxi) - z) * Math.min(1, dt * 1.7);
 export const echellePlume = z => .42 * z + .42, echelleBallon = z => .5 * z + .5;
 
 const RP = 12, RL = 19, RH = 25, CORPS = .55, MARGE = 6; // plume, ballon (largeur, hauteur), demi-épaisseur du corps en S, marge en pixels

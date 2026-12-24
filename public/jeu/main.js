@@ -65,7 +65,7 @@ const DIT = {
   plume: d => { son.note(d.or ? [784, 1047] : [880], .12, .06); if (d.or) ui.annonce(mode === 'arcade' ? `Plume d’or +${d.pts}` : 'Plume d’or', 'petite or'); },
   bonus: d => { ui.annonce(d === 'secours' ? 'Secours en réserve : il te sauvera d’un crash' : d === 'secours-deja' ? 'Secours déjà en réserve' : ui.BONUS[d].nom, d === 'secours' ? 'bon longue' : 'bon'); son.note([440, 554, 659, 880], .25, .07); son.vibrer(30); },
   brise: s => ui.annonce(s < 0 ? 'Le vent vient de face' : s ? 'Vent dans le dos' : 'Le vent tombe', 'petite'),
-  secours: d => { ui.annonce(SAUVE[d] || 'Sauvé du crash !', 'bon longue'); son.note([392, 523, 784], .3, .08); son.vibrer([60, 40, 60]); }, orage: () => son.vibrer([60, 60, 60]), tonnerre: p => son.tonnerre(p), cran: () => son.vibrer(25), envol: () => son.vibrer(15),
+  secours: d => { ui.annonce(SAUVE[d] || 'Sauvé du crash !', 'bon longue'); son.note([392, 523, 784], .3, .08); son.vibrer([60, 40, 60]); }, orage: () => son.vibrer([60, 60, 60]), cran: () => son.vibrer(25), envol: () => son.vibrer(15),
   decroche: () => son.vibrer([60, 40, 120]), ferme: () => son.vibrer([40, 30, 40, 30, 120]), fin: f => { son.taire(); son.vibrer(f.ok ? 40 : [80, 60, 160]); if (f.ok) son.note([523, 659, 784, 1047], .35, .08); },
 };
 const dire = (k, d) => DIT[k]?.(d);
@@ -109,7 +109,7 @@ function boucle(ms) {
   if (['accueil', 'jeu'].includes(etat)) { let reste = Math.min(.1, reel / 1000); while (reste > 0) { const d = Math.min(reste, 1 / 45); avancer(d); reste -= d; } } // jeu juste même à 15 images par seconde
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   scene.dessiner(jeu, T, { menu: etat === 'accueil', detail, jour: mode === 'balade' || etat === 'accueil' ? jourDe(etat === 'accueil' ? T : jeu.v.reel) : null });
-  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
+  if (etat === 'jeu') { const p = scene.foudre(jeu.v, Math.min(.1, reel / 1000)); if (p != null) son.tonnerre(p); if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
   const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
   if (reel < 500) mesurer(reel, cout);
 }

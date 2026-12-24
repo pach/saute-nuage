@@ -18,3 +18,11 @@ for (const [nom, [x, haut]] of Object.entries(LIEUX)) for (const th of [0, Math.
 });
 test('en vol et au départ', () => { filmer(vol(), 'départ'); const j = vol(); Object.assign(j.v, { ph: 'vol', x: 400, h: 300, v: 55, tl: 10, reel: 60, gonf: 1 }); filmer(j, 'vol'); });
 test('avalé par l’orage', () => { const j = vol(); Object.assign(j.v, { ph: 'vol', x: 400, h: 120, v: 30, tl: 10, reel: 60, temps: 80, orage: 390, gonf: 1 }); const { s } = scene(); s.caler(j.v); for (let i = 0; i < 40; i++) { j.pas(1 / 30, i / 30); s.camera(j.v, j.monde, 1 / 30); s.dessiner(j, i / 30, {}); } assert.equal(j.v.fin.lieu, 'orage'); });
+test('la foudre : un éclair sous l’orage, rien sans orage ni après la fin', () => {
+  const { s } = scene(), v = { orage: null, x: 400, fin: null }, tirs = () => { let n = 0; for (let i = 0; i < 600; i++) { const p = s.foudre(v, 1 / 60); if (p != null) { n++; assert.ok(Number.isFinite(p)); } } return n; };
+  assert.equal(tirs(), 0); v.orage = 0; const n = tirs(); assert.ok(n >= 2 && n <= 5, n + ' éclairs en dix secondes'); v.fin = {}; assert.equal(tirs(), 0);
+});
+test('hors menu, la caméra lit le zoom du vol sans le changer', () => {
+  const { s } = scene(), j = vol(); Object.assign(j.v, { ph: 'vol', x: 400, h: 400, zoom: 1.1 }); s.caler(j.v); s.camera(j.v, j.monde, 1 / 30); assert.equal(j.v.zoom, 1.1); assert.equal(s.cam.z, 1.1);
+  s.caler(j.v, true); assert.equal(j.v.zoom, .7); s.camera(j.v, j.monde, 1 / 30, true); assert.ok(j.v.zoom < .7);
+});
