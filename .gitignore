@@ -2,3 +2,8 @@ ancien/
 atelier/propositions/
 .DS_Store
 __pycache__/
+serveur/node_modules/
+serveur/.env*
+serveur/.convex/
+serveur/AGENTS.md
+serveur/CLAUDE.md

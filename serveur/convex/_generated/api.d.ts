@@ -1,0 +1,67 @@
+/* eslint-disable */
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
+import type * as dates from "../dates.js";
+import type * as regles_index from "../regles/index.js";
+import type * as regles_r1_ailes from "../regles/r1/ailes.js";
+import type * as regles_r1_calcul from "../regles/r1/calcul.js";
+import type * as regles_r1_gabarit from "../regles/r1/gabarit.js";
+import type * as regles_r1_monde from "../regles/r1/monde.js";
+import type * as regles_r1_outils from "../regles/r1/outils.js";
+import type * as regles_r1_rejeu from "../regles/r1/rejeu.js";
+import type * as regles_r1_relief from "../regles/r1/relief.js";
+import type * as regles_r1_vol from "../regles/r1/vol.js";
+
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
+
+declare const fullApi: ApiFromModules<{
+  dates: typeof dates;
+  "regles/index": typeof regles_index;
+  "regles/r1/ailes": typeof regles_r1_ailes;
+  "regles/r1/calcul": typeof regles_r1_calcul;
+  "regles/r1/gabarit": typeof regles_r1_gabarit;
+  "regles/r1/monde": typeof regles_r1_monde;
+  "regles/r1/outils": typeof regles_r1_outils;
+  "regles/r1/rejeu": typeof regles_r1_rejeu;
+  "regles/r1/relief": typeof regles_r1_relief;
+  "regles/r1/vol": typeof regles_r1_vol;
+}>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "public">
+>;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, "internal">
+>;
+
+export declare const components: {};
