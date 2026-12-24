@@ -1,7 +1,7 @@
 // Un vol refait à partir de ses gestes donne exactement le même résultat. Lancer : node --test atelier/essai-rejeu.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { creerVol, LIMITE } from '../public/jeu/vol.js'; import { coder, decoder, rejouer, PAS_MAXI } from '../public/jeu/rejeu.js';
-import { COUPLES } from '../public/jeu/ailes.js'; import { volRobot } from './robot.mjs';
+import { creerVol, LIMITE, PAS } from '../public/jeu/vol.js'; import { coder, decoder, rejouer, PAS_MAXI } from '../public/jeu/rejeu.js';
+import { creerHorloge } from '../public/jeu/horloge.js'; import { COUPLES, reglage } from '../public/jeu/ailes.js'; import { volRobot } from './robot.mjs';
 const ix = JSON.parse(readFileSync(new URL('../public/img/index.json', import.meta.url))), bilan = j => [j.v.fin, j.v.x, j.v.h, j.n];
 test('codage des gestes', () => { const g = [[0, 4], [66, 1], [66, 0], [2000, 6], [2017, 7]]; assert.equal(coder(g), 'E1uBA1hqGhH'); assert.deepEqual(decoder(coder(g)), g); assert.equal(coder([]), ''); assert.deepEqual(decoder(''), []); });
 for (const mode of ['arcade', 'balade']) test('rejeu exact, ' + mode, () => COUPLES.forEach((couple, i) => {
@@ -17,3 +17,20 @@ test('après un treuil, le journal reste celui du vol compté', () => {
 test('la distance s’arrête à 60 minutes de vol', () => { const j = creerVol(ix, 'balade', 4, () => {}); Object.assign(j.v, { ph: 'vol', x: 900, max: 900, h: 400, v: 60, reel: LIMITE }); j.avancer(); assert.ok(j.v.x > 900); assert.equal(j.v.max, 900); });
 test('un vol sans fin s’arrête quand même', () => { const j = rejouer(ix, { mode: 'balade', graine: 4, couple: 'duvet+assise', gestes: '' }); assert.equal(j.n, PAS_MAXI); assert.equal(j.v.fin, null); });
 test('le zoom suit la hauteur dans la simulation', () => { const j = creerVol(ix, 'balade', 4, () => {}); Object.assign(j.v, { ph: 'vol', x: 900, h: 400, v: 60 }); for (let i = 0; i < 240; i++) j.avancer(); assert.ok(j.v.zoom < .6, 'zoom ' + j.v.zoom); });
+for (const ips of [30, 45, 60, 120, 144]) test(`même vol à ${ips} images par seconde`, () => {
+  const [voile, sellette] = ['martinet', 'cocon'], ref = volRobot(ix, 'arcade', 21, 'martinet+cocon', 80), j = creerVol(ix, 'arcade', 21, () => {}, reglage({ voile, sellette })), pas = j.avancer; let i = 0;
+  j.avancer = () => { while (ref.journal[i]?.[0] <= j.n) j.geste(ref.journal[i++][1]); pas(); };
+  const h = creerHorloge(j); for (let k = 0; !j.v.fin; k++) h.avancer((1 + .3 * Math.sin(k)) / ips); assert.deepEqual(j.v.fin, ref.v.fin);
+});
+test('entre deux pas, l’image glisse sans à-coup', () => {
+  const j = creerVol(ix, 'balade', 4, () => {}), h = creerHorloge(j); Object.assign(j.v, { ph: 'vol', x: 500, h: 300, v: 60 }); h.caler(); h.avancer(PAS * 1.5); const a = h.vue.x; h.avancer(PAS * .25); const b = h.vue.x; h.avancer(PAS * .25);
+  assert.ok(a < b && b < h.vue.x && h.vue.x <= j.v.x); assert.ok(Math.abs((b - a) - (h.vue.x - b)) < .01);
+});
+test('une longue absence ne rattrape pas plus d’un dixième de seconde', () => { const j = creerVol(ix, 'balade', 4, () => {}); assert.ok(creerHorloge(j).avancer(5) <= 6); });
+test('l’heure dessinée suit les pas', () => { const j = creerVol(ix, 'balade', 4, () => {}), h = creerHorloge(j); h.avancer(PAS * 3.5); assert.equal(j.n, 3); assert.ok(Math.abs(h.t - PAS * 2.5) < 1e-9); });
+test('au choc, l’image ne mélange pas le temps du vol et celui du crash', () => {
+  const j = creerVol(ix, 'balade', 4, () => {}), h = creerHorloge(j); Object.assign(j.v, { ph: 'vol', x: 750, h: j.monde.sol(750) + 20, v: 20, tl: 100, orage: null }); h.caler(); h.avancer(PAS * 1.5); assert.equal(j.v.ph, 'crash'); assert.equal(h.vue.ph, 'crash'); assert.ok(h.vue.tl < .1, 'tl ' + h.vue.tl); assert.equal(h.vue.orage, null);
+});
+test('une remise en place ne glisse pas', () => {
+  const j = creerVol(ix, 'balade', 4, () => {}), h = creerHorloge(j), pas = j.avancer; j.avancer = () => { pas(); j.v.x += 300; }; h.avancer(PAS * 1.5); assert.equal(h.vue.x, j.v.x);
+});

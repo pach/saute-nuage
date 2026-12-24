@@ -3,6 +3,8 @@ import { clamp, st01, mod, lerp, memoire } from './outils.js';
 import { creerRendu } from './rendu.js';
 import { creerScene, HT } from './scene.js';
 import { creerVol } from './vol.js';
+import { creerHorloge } from './horloge.js';
+import { coupleDe } from './ailes.js';
 import * as son from './son.js';
 import * as ui from './interface.js';
 import * as hangar from './hangar.js';
@@ -10,7 +12,7 @@ import * as comptoir from './comptoir.js';
 const VERSION = 'dev'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
-let ix, R, scene, jeu, etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
+let ix, R, scene, jeu, horloge, vol, etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
 // ---- chargement
 const leger = () => reglages.qualite === 'basse' || (reglages.qualite === 'auto' && (navigator.deviceMemory || 4) <= 2) || R.maxTexture < 4096;
 const avance = (k, txt) => { $('crete').style.strokeDashoffset = 100 - k * 100; $('attente').setAttribute('aria-valuenow', Math.round(k * 100)); if (txt) $('quoi').textContent = txt; };
@@ -28,7 +30,7 @@ async function monter() {
   };
   const file = noms.slice(); await Promise.all([1, 2, 3].map(async () => { while (file.length) await poser(file.shift()); })); // trois à la fois : la mémoire des petits téléphones reste sage
   const s = creerScene(R, { im, objets: ix.objets }); avance(.82, 'Je déplie la voile'); garderobe = {}; await habiller(hangar.porte(), s).catch(() => habiller(hangar.BASE, s)); // sans réseau, la voile de base est toujours là
-  scene = s; taille(); if (jeu) scene.caler(jeu.v, etat !== 'jeu');
+  scene = s; taille(); if (jeu) scene.caler(jeu.v, etat === 'accueil'); // en pause, le zoom du vol ne bouge pas : il compte dans la simulation
 }
 
 // ---- tenue : seuls la voile et le pilote portés sont en mémoire
@@ -72,44 +74,49 @@ const dire = (k, d) => DIT[k]?.(d);
 
 // ---- écrans
 function accueil() { encaisser(); comptoir.compter(); etat = 'accueil'; son.taire(); relacher(); jeu = creerVol(ix, 'balade', 4, () => {}); Object.assign(jeu.v, { ph: 'vol', x: 500, h: 230, v: 40, deb: 0, gonf: 1 }); scene.caler(jeu.v, true); ui.montrerRecords(); ui.ecran('accueil'); }
-function lancer(m) { encaisser(); mode = m; son.ouvrir(); pleinEcran(); jeu = creerVol(ix, m, m === 'arcade' ? 1 + Math.floor(Math.random() * 9999) : 1 + Math.floor(Math.random() * 9999), dire, hangar.reglage(hangar.porte())); scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille(); }
+function lancer(m) {
+  encaisser(); mode = m; son.ouvrir(); pleinEcran(); const graine = 1 + Math.floor(Math.random() * 9999), p = hangar.porte();
+  jeu = Object.assign(creerVol(ix, m, graine, dire, hangar.reglage(p)), { graine, couple: coupleDe(p) }); horloge = creerHorloge(jeu); vol = { ...jeu, v: horloge.vue }; // vol : ce que la scène dessine
+  scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille();
+}
 function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; encaisser(); son.taire(); relacher(); ui.ecran('pause'); }
 function reprendre() { if (etat !== 'pause') return; son.ouvrir(); etat = 'jeu'; ui.ecran('jeu'); veille(); }
-function rejouer() { if (mode === 'arcade') return lancer(mode); son.ouvrir(); jeu.treuiller(); finVue = false; ui.cran(0); ui.ecran('jeu'); }
+function rejouer() { if (mode === 'arcade') return lancer(mode); son.ouvrir(); jeu.treuiller(); horloge.caler(); finVue = false; ui.cran(0); ui.ecran('jeu'); }
 function pleinEcran() { if (!toucher || document.fullscreenElement || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches) return; document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => {}); }
 let verrou = null; async function veille() { try { if (!verrou || verrou.released) verrou = await navigator.wakeLock?.request('screen'); } catch { /* écran non maintenu */ } }
 
 // ---- commandes
-const crans = n => { n = clamp(n, 0, 3); if (n === jeu.cmd.frein) return; jeu.cmd.frein = n; ui.cran(n); son.vibrer(n === 3 ? 28 : 9); };
+const crans = n => { n = clamp(n, 0, 3); if (n === jeu.cmd.frein) return; jeu.geste(n); ui.cran(n); son.vibrer(n === 3 ? 28 : 9); };
 let doigt = null;
-function relacher() { if (jeu) { jeu.cmd.acc = false; jeu.lacher(); jeu.cmd.frein = 0; ui.cran(0); } doigt = null; $('acc').classList.remove('bas'); $('tourner').classList.remove('bas'); }
+function relacher() { if (jeu) { for (const c of [5, 7, 0]) jeu.geste(c); ui.cran(0); } doigt = null; $('acc').classList.remove('bas'); $('tourner').classList.remove('bas'); }
 {
   const z = $('zone-frein'), pas = () => clamp(innerHeight * .1, 28, 44);
   z.addEventListener('pointerdown', e => { if (doigt || etat !== 'jeu') return; e.preventDefault(); z.setPointerCapture(e.pointerId); const b = $('jauge').getBoundingClientRect(); if (e.clientX > b.left - 14 && e.clientX < b.right + 14 && e.clientY > b.top - 10) crans(Math.floor((e.clientY - b.top) / b.height * 4)); doigt = { id: e.pointerId, y: e.clientY, n: jeu.cmd.frein }; });
   z.addEventListener('pointermove', e => { if (doigt?.id !== e.pointerId || etat !== 'jeu') return; const n = doigt.n + Math.round((e.clientY - doigt.y) / pas()); crans(n); if (n < 0 || n > 3) { doigt.n = clamp(n, 0, 3); doigt.y = e.clientY; } }); // en butée, le doigt repart de là
   const fin = e => { if (doigt?.id !== e.pointerId) return; doigt = null; crans(0); }; z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
   const tenir = (id, oui, non) => { const b = $(id); b.addEventListener('pointerdown', e => { if (etat !== 'jeu') return; e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('bas'); oui(); }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { if (!b.classList.contains('bas')) return; b.classList.remove('bas'); non(); }); };
-  tenir('acc', () => { son.ouvrir(); jeu.cmd.acc = true; }, () => { jeu.cmd.acc = false; }); tenir('tourner', () => jeu.presser(), () => jeu.lacher());
+  tenir('acc', () => { son.ouvrir(); jeu.geste(4); }, () => jeu.geste(5)); tenir('tourner', () => jeu.geste(6), () => jeu.geste(7));
   const acc = new Set(['ShiftLeft', 'ShiftRight', 'ArrowRight']);
-  addEventListener('keydown', e => { if (e.code === 'Escape') { etat === 'jeu' ? pause() : reprendre(); return; } if (etat !== 'jeu') return; if (['ArrowUp', 'ArrowDown', 'Space', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.code === 'ArrowDown' && (!e.repeat || jeu.cmd.frein < 2)) { crans(jeu.cmd.frein + 1); return; } if (e.repeat) return; if (e.code === 'ArrowUp') crans(jeu.cmd.frein - 1); else if (e.code === 'Space') jeu.presser(); else if (acc.has(e.code)) { son.ouvrir(); jeu.cmd.acc = true; } });
-  addEventListener('keyup', e => { if (etat !== 'jeu') return; if (e.code === 'Space') { e.preventDefault(); jeu.lacher(); } else if (acc.has(e.code)) jeu.cmd.acc = false; else if (e.code === 'ArrowDown') crans(0); });
+  addEventListener('keydown', e => { if (e.code === 'Escape') { etat === 'jeu' ? pause() : reprendre(); return; } if (etat !== 'jeu') return; if (['ArrowUp', 'ArrowDown', 'Space', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.code === 'ArrowDown' && (!e.repeat || jeu.cmd.frein < 2)) { crans(jeu.cmd.frein + 1); return; } if (e.repeat) return; if (e.code === 'ArrowUp') crans(jeu.cmd.frein - 1); else if (e.code === 'Space') jeu.geste(6); else if (acc.has(e.code)) { son.ouvrir(); jeu.geste(4); } });
+  addEventListener('keyup', e => { if (etat !== 'jeu') return; if (e.code === 'Space') { e.preventDefault(); jeu.geste(7); } else if (acc.has(e.code)) jeu.geste(5); else if (e.code === 'ArrowDown') crans(0); });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', relacher);
 }
 
 // ---- boucle
 let avant = 0, hudT = 0;
 const jourDe = t => { const S = ['matin', 'midi', 'soir'], u = t / 75 + .45, i = Math.floor(u); return { a: S[mod(i, 3)], b: S[mod(i + 1, 3)], k: st01(.55, 1, u - i) }; };
-function avancer(dt) {
-  T += dt; const v = jeu.v;
-  if (etat === 'accueil') { v.x += v.v * dt; v.h += (clamp(jeu.monde.sol(v.x) * .4 + 215 + Math.sin(T * .35) * 22, 0, 400) - v.h) * dt; v.tang = Math.sin(T * .7) * .08; jeu.monde.maj(dt, v.x, T); scene.camera(v, jeu.monde, dt, true); }
-  else { jeu.pas(dt, T); scene.camera(v, jeu.monde, dt); }
+/** L'aile de l'accueil flotte sans simulation. */
+function flotter(dt) {
+  T += dt; const v = jeu.v; v.x += v.v * dt; v.h += (clamp(jeu.monde.sol(v.x) * .4 + 215 + Math.sin(T * .35) * 22, 0, 400) - v.h) * dt; v.tang = Math.sin(T * .7) * .08; jeu.monde.maj(dt, v.x, T); scene.camera(v, jeu.monde, dt, true);
 }
+const peindre = o => { const menu = etat === 'accueil'; scene.dessiner(menu ? jeu : vol, menu ? T : horloge.t, { menu, detail, jour: mode === 'balade' || menu ? jourDe(menu ? T : jeu.v.reel) : null, ...o }); };
 function boucle(ms) {
-  requestAnimationFrame(boucle); const reel = ms - avant; avant = ms; if (etat === 'charge' || !scene) return; const t0 = performance.now();
-  if (['accueil', 'jeu'].includes(etat)) { let reste = Math.min(.1, reel / 1000); while (reste > 0) { const d = Math.min(reste, 1 / 45); avancer(d); reste -= d; } } // jeu juste même à 15 images par seconde
+  requestAnimationFrame(boucle); const reel = ms - avant; avant = ms; if (etat === 'charge' || !scene) return; const t0 = performance.now(), dt = Math.min(.1, reel / 1000);
+  if (etat === 'accueil') for (let reste = dt; reste > 0; reste -= 1 / 45) flotter(Math.min(reste, 1 / 45));
+  if (etat === 'jeu') { horloge.avancer(dt); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
-  scene.dessiner(jeu, T, { menu: etat === 'accueil', detail, jour: mode === 'balade' || etat === 'accueil' ? jourDe(etat === 'accueil' ? T : jeu.v.reel) : null });
-  if (etat === 'jeu') { const p = scene.foudre(jeu.v, Math.min(.1, reel / 1000)); if (p != null) son.tonnerre(p); if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
+  peindre();
+  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
   const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
   if (reel < 500) mesurer(reel, cout);
 }
@@ -150,5 +157,5 @@ async function demarrer() {
   if (VERSION !== 'dev' && isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', retenir);
   if (isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn('hors connexion indisponible', e));
 }
-window.__jeu = { hangar, get jeu() { return jeu; }, get etat() { return etat; }, get scene() { return scene; }, get R() { return R; }, get niv() { return niv; }, get ix() { return ix; }, avancer, lancer, creerVol, dessiner: o => scene.dessiner(jeu, T, { detail, ...o }) };
+window.__jeu = { hangar, get jeu() { return jeu; }, get etat() { return etat; }, get scene() { return scene; }, get R() { return R; }, get niv() { return niv; }, get ix() { return ix; }, avancer(n = 1) { while (n-- > 0) jeu.avancer(); horloge?.caler(); }, lancer, creerVol, dessiner: peindre };
 demarrer().catch(echec);
