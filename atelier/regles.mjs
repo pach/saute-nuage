@@ -33,7 +33,7 @@ function fabriquer() {
   for (const mode of MODES) COUPLES.forEach((couple, i) => { for (let graine = 5000 + i; ; graine += COUPLES.length) { const j = volFou(ix, mode, graine, couple, 20 + i % 5 * 15); if (j.v.fin) { garder(mode, graine, couple, j); break; } } }); // un vol casse-cou par couple et par mode
   for (let graine = 1; graine < 20 && !vus.has('60 minutes'); graine++) { const j = volFou(ix, 'balade', graine, 'duvet+assise', 60, { patient: true }); if (!j.v.fin && j.km()) garder('balade', graine, 'duvet+assise', j); }
   for (let graine = 1; graine < 200 && !vus.has('Avalé par l’orage'); graine++) { const couple = COUPLES[graine % COUPLES.length], j = volRobot(ix, 'arcade', graine, couple, 500); if (j.v.fin?.lieu === 'orage') garder('arcade', graine, couple, j); }
-  chercher(200, 'Sous les câbles', fou(1, { vise: 'cables' })); chercher(200, 'À l’eau !', fou(10000, { vise: 'lac' })); chercher(1500, 'En plein dans la cible !', fou(1, { vise: 'atterro' })); chercher(1000, '', fou(6000));
+  chercher(200, 'Sous les câbles', fou(1, { vise: 'cables' })); chercher(200, 'À l’eau !', fou(9000, { vise: 'lac' })); chercher(1500, 'En plein dans la cible !', fou(1, { vise: 'atterro' })); chercher(1000, '', fou(6000));
   if (manque().length) console.error('Sans témoin : ' + manque().join(', '));
   writeFileSync(FICHIER, JSON.stringify({ regles: REGLES, empreinte: empreinte(), vols }).replaceAll('{"mode"', '\n{"mode"') + '\n'); console.log(`${vols.length} vols, règles ${REGLES}`);
 }
