@@ -2,7 +2,7 @@
 import { memoire } from './outils.js';
 import { attente, oublier, viderAttente } from './scores.js';
 /** Les adresses ne viennent jamais de l'URL de la page. EN_LIGNE est lue aussi par publier.sh ; ESSAI sert partout ailleurs que sur le site public. */
-const EN_LIGNE = '';
+const EN_LIGNE = 'https://perfect-dodo-617.eu-west-1.convex.cloud';
 const ESSAI = 'https://aromatic-capybara-139.eu-west-1.convex.cloud';
 const SERVEUR = globalThis.location?.hostname === 'pach.github.io' ? EN_LIGNE : ESSAI, PATIENCE = 8000;
 const LETTRES = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', CLE = /^[0-9A-HJKMNP-TV-Z]{20}$/, DIX_MINUTES = 6e5;
