@@ -1,8 +1,10 @@
 // Seul fichier qui parle au serveur de scores (Convex, par son interface HTTP). Sans réseau, tout échoue en silence et les vols attendent.
 import { memoire } from './outils.js';
 import { attente, oublier, viderAttente } from './scores.js';
-/** L'adresse ne vient jamais de l'URL de la page. */
-const SERVEUR = globalThis.location?.hostname === 'pach.github.io' ? '' : 'http://127.0.0.1:3210', PATIENCE = 8000;
+/** Les adresses ne viennent jamais de l'URL de la page. EN_LIGNE est lue aussi par publier.sh ; ESSAI sert partout ailleurs que sur le site public. */
+const EN_LIGNE = '';
+const ESSAI = 'http://127.0.0.1:3210';
+const SERVEUR = globalThis.location?.hostname === 'pach.github.io' ? EN_LIGNE : ESSAI, PATIENCE = 8000;
 const LETTRES = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', CLE = /^[0-9A-HJKMNP-TV-Z]{20}$/, DIX_MINUTES = 6e5;
 const objet = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
 

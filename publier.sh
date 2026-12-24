@@ -6,6 +6,12 @@ set -e
 cd "$(dirname "$0")"
 [ -z "$(git status --porcelain)" ] || { echo "Il reste des changements à enregistrer (git commit)."; exit 1; }
 n=$(git rev-parse --short HEAD)
+if [ "$1" != essai ]; then # le serveur doit déjà connaître les règles de vol de cette version, sinon les vols seraient refusés
+  regles=$(sed -n 's/^export const REGLES = \([0-9]*\);.*/\1/p' public/jeu/rejeu.js); serveur=$(sed -n "s/^const EN_LIGNE = '\(https:[^']*\)';.*/\1/p" public/jeu/enligne.js)
+  [ -n "$regles" ] && [ -n "$serveur" ] || { echo "Règles ou adresse du serveur introuvables (rejeu.js, enligne.js)."; exit 1; }
+  connues=$(curl -sS -m 20 -H 'Content-Type: application/json' -d '{"path":"etat:regles","args":{},"format":"json"}' "$serveur/api/query" | python3 -I -c 'import json, sys; print(*[int(n) for n in json.load(sys.stdin)["value"]])' 2>/dev/null) || connues=
+  case " $connues " in *" $regles "*) ;; *) echo "Le serveur ne connaît pas les règles $regles. Mets d'abord le serveur à jour : cd serveur && npm run deployer"; exit 1;; esac
+fi
 if [ "$1" = essai ]; then t=$2; else t=$(mktemp -d); fi
 git archive HEAD:public | tar -x -C "$t"
 cp -R "$t/jeu" "$t/jeu-$n"; cp "$t/style.css" "$t/style-$n.css"; cp "$t/img/index.json" "$t/img/index-$n.json"

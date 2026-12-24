@@ -12,6 +12,7 @@ import type * as classements from "../classements.js";
 import type * as commun from "../commun.js";
 import type * as crons from "../crons.js";
 import type * as dates from "../dates.js";
+import type * as etat from "../etat.js";
 import type * as fanions from "../fanions.js";
 import type * as joueurs from "../joueurs.js";
 import type * as menage from "../menage.js";
@@ -40,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   commun: typeof commun;
   crons: typeof crons;
   dates: typeof dates;
+  etat: typeof etat;
   fanions: typeof fanions;
   joueurs: typeof joueurs;
   menage: typeof menage;
