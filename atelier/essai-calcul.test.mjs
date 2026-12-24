@@ -1,0 +1,7 @@
+// Lancer : node --test atelier/essai-calcul.test.mjs
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import * as c from '../public/jeu/calcul.js'; import { COUPLES, coupleDe } from '../public/jeu/ailes.js';
+test('fidèles à Math', () => { for (let i = -200000; i < 200000; i++) { const x = i * .0101; assert.ok(Math.abs(c.sin(x) - Math.sin(x)) < 1e-12 && Math.abs(c.cos(x) - Math.cos(x)) < 1e-12, 'angle ' + x); } for (let x = -60; x < 5; x += .013) assert.ok(Math.abs(c.exp(x) / Math.exp(x) - 1) < 1e-12, 'exp ' + x); });
+test('valeurs rondes', () => { assert.equal(c.sin(0), 0); assert.equal(c.cos(0), 1); assert.equal(c.cos(Math.PI), -1); assert.equal(c.exp(0), 1); assert.equal(c.exp(-900), 0); assert.equal(c.hypot(3, 4), 5); assert.equal(c.puissance(.5, 3), .125); assert.equal(c.puissance(.5, 0), 1); });
+test('la simulation n’utilise aucun calcul propre au navigateur', () => { for (const f of ['vol', 'monde', 'gabarit', 'outils', 'ailes', 'calcul']) { const s = readFileSync(new URL(`../public/jeu/${f}.js`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); assert.doesNotMatch(s, /Math\.(?!abs|min|max|floor|round|sign|sqrt|PI)\w+|\*\*|Date|performance/, f); } });
+test('28 couples', () => { assert.equal(COUPLES.length, 28); assert.equal(new Set(COUPLES).size, 28); assert.equal(coupleDe({ voile: 'duvet', sellette: 'assise', couleur: 'encre' }), 'duvet+assise'); });
