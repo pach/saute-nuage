@@ -3,9 +3,10 @@ import { clamp, memoire } from './outils.js';
 import { CRANS } from './vol.js';
 import { BONUS } from './monde.js';
 import { plumes } from './hangar.js';
+import { meilleurs, meilleureDistance, ancienRecord } from './scores.js';
 
 export const $ = id => document.getElementById(id);
-const nb = (v, d = 1) => v.toFixed(d).replace('.', ',');
+export const nb = (v, d = 1) => v.toFixed(d).replace('.', ',');
 const temps = s => s < 60 ? Math.floor(s) + ' s' : Math.floor(s / 60) + ' min ' + String(Math.floor(s % 60)).padStart(2, '0');
 const poser = (e, t) => { if (e.textContent !== t) e.textContent = t; }, voir = (e, oui) => { if (e.hidden === !!oui) e.hidden = !oui; };
 let objets = null, src = '';
@@ -15,22 +16,21 @@ export function vignette(e, k, z = .5) { const q = objets[k]; Object.assign(e.st
 
 export const reglages = { son: true, vib: true, mains: 'droite', qualite: 'auto', fps: false, ...memoire.lire('reglages', {}) };
 export const garder = () => memoire.ecrire('reglages', reglages);
-export const records = () => memoire.lire('records', { arcade: { total: 0, km: 0 }, balade: { temps: 0, km: 0 } });
-/** La distance ne compte qu'après un posé réussi (fin.valide) ; le score d'Arcade survit à un crash. */
-export function noterRecord(mode, fin) {
-  const r = records(), q = r[mode]; let neuf = false;
-  if (mode === 'arcade') { neuf = fin.total > q.total; q.total = Math.max(q.total, fin.total); if (fin.valide) q.km = Math.max(q.km, fin.km); } else if (fin.valide) { neuf = fin.km > q.km + .01; q.km = Math.max(q.km, fin.km); q.temps = Math.max(q.temps, fin.temps); }
-  memoire.ecrire('records', r); return neuf;
-}
 export const libelleRecord = r => `Record ${r.total} points` + (r.km ? `, ${nb(r.km)} km` : '');
-export function montrerRecords() { const r = records(); poser($('rec-arcade'), r.arcade.total ? libelleRecord(r.arcade) : 'File devant l’orage, enchaîne les figures'); poser($('rec-balade'), r.balade.km ? `Plus long vol ${temps(r.balade.temps)}, ${nb(r.balade.km)} km` : 'Sans orage ni score, le temps de voler'); }
+/** Sous chaque bouton de mode : le meilleur résultat toutes ailes confondues, sinon l'ancien record, sinon une invitation. */
+export function texteAccueil(mode) {
+  const [r] = meilleurs(mode, '*'), a = ancienRecord()?.[mode], km = (meilleureDistance(mode, '*')?.metres ?? 0) / 1000;
+  if (mode === 'arcade') return r ? libelleRecord({ total: r.points, km }) : a?.total ? 'Ancien r' + libelleRecord(a).slice(1) : 'File devant l’orage, enchaîne les figures';
+  return r ? `Plus long vol ${temps(r.temps)}, ${nb(km)} km` : a?.km ? `Ancien record ${temps(a.temps)}, ${nb(a.km)} km` : 'Sans orage ni score, le temps de voler';
+}
+export function montrerRecords() { for (const m of ['arcade', 'balade']) poser($('rec-' + m), texteAccueil(m)); }
 
 export function preparer(ix, adresse) {
   objets = ix.objets; src = adresse; document.querySelectorAll('[data-objet]').forEach(e => vignette(e, e.dataset.objet, +e.dataset.z || .5));
   if (!$('actifs').children.length) for (const k of ['bulle', 'vent', 'aimant', 'secours']) { const d = document.createElement('div'); d.id = 'actif-' + k; d.hidden = true; const i = document.createElement('i'), b = document.createElement('b'); vignette(i, 'b-' + k, .3); d.append(i, b); $('actifs').append(d); }
 }
 
-export function ecran(nom) { document.body.dataset.ecran = nom; for (const k of ['accueil', 'pause', 'fin', 'aide', 'reglages', 'hangar']) voir($(k), nom === k); voir($('hud'), ['jeu', 'pause', 'fin'].includes(nom)); voir($('cmds'), nom === 'jeu'); voir($('b-pause'), nom === 'jeu'); }
+export function ecran(nom) { document.body.dataset.ecran = nom; for (const k of ['accueil', 'pause', 'fin', 'aide', 'reglages', 'hangar', 'scores']) voir($(k), nom === k); voir($('hud'), ['jeu', 'pause', 'fin'].includes(nom)); voir($('cmds'), nom === 'jeu'); voir($('b-pause'), nom === 'jeu'); }
 
 export function hud(jeu) {
   const { v, monde } = jeu, arcade = v.mode === 'arcade', vol = v.ph === 'vol' || v.ph === 'treuil';

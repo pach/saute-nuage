@@ -9,6 +9,8 @@ import * as son from './son.js';
 import * as ui from './interface.js';
 import * as hangar from './hangar.js';
 import * as comptoir from './comptoir.js';
+import * as carnet from './carnet.js';
+import { noterVol } from './scores.js';
 const VERSION = 'dev'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
@@ -116,7 +118,7 @@ function boucle(ms) {
   if (etat === 'jeu') { horloge.avancer(dt); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   peindre();
-  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
+  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); } }
   const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
   if (reel < 500) mesurer(reel, cout);
 }
@@ -127,7 +129,7 @@ for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-fps', 'fps']]) { 
 $('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); }; $('r-bride').onchange = e => { bride = +e.target.value; qualite(); taille(); };
 const ouvrir = n => { etat = etat === 'accueil' ? 'accueil' : etat; ui.ecran(n); };
 $('b-hangar').onclick = () => { comptoir.ouvrir(); ouvrir('hangar'); }; $('quitter-hangar').onclick = () => { comptoir.fermer(); ui.ecran('accueil'); };
-$('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; ouvrir('reglages'); };
+$('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); ouvrir('scores'); }; $('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; ouvrir('reglages'); };
 document.querySelectorAll('.retour').forEach(b => b.onclick = () => ui.ecran('accueil')); document.querySelectorAll('.menu').forEach(b => b.onclick = accueil);
 $('m-arcade').onclick = () => lancer('arcade'); $('m-balade').onclick = () => lancer('balade'); $('b-pause').onclick = pause; $('reprendre').onclick = reprendre; $('recommencer').onclick = () => lancer(mode); $('rejouer').onclick = rejouer;
 $('recharger').onclick = () => reparer().catch(() => { $('infos').textContent = 'Pas de réseau : rien n’a été effacé.'; });

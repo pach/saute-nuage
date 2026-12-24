@@ -24,13 +24,13 @@
   <h1><img id="titre" src="img/titre.webp" alt="Saute-nuage"></h1>
   <button class="mode" id="m-arcade" type="button"><b>Arcade</b><span id="rec-arcade"></span></button>
   <button class="mode" id="m-balade" type="button"><b>Au gré du vent</b><span id="rec-balade"></span></button>
-  <nav><button id="b-aide" type="button">Comment jouer</button><button id="b-reglages" type="button">Réglages</button><button id="b-installer" type="button">Installer</button></nav>
+  <nav><button id="b-aide" type="button">Comment jouer</button><button id="b-scores" type="button">Scores</button><button id="b-reglages" type="button">Réglages</button><button id="b-installer" type="button">Installer</button></nav>
   <button id="b-hangar" class="bourse" type="button">Hangar <i data-objet="plume" data-z=".36"></i><b>0</b></button>
   <p id="conseil" role="status"></p>
 </main>
 
 <section id="hangar" hidden aria-label="Hangar">
-  <div class="barre"><button id="quitter-hangar" type="button" aria-label="Retour"><svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M18 8H3M9 2 3 8l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="rayons"><button type="button" data-rayon="voile">Voiles</button><button type="button" data-rayon="couleur">Couleurs</button><button type="button" data-rayon="sellette">Sellettes</button><button type="button" data-rayon="pilote">Pilotes</button></div><span class="bourse"><i data-objet="plume" data-z=".36"></i><b>0</b></span></div>
+  <div class="barre"><button id="quitter-hangar" type="button" aria-label="Retour"><svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M18 8H3M9 2 3 8l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="rayons" class="onglets"><button type="button" data-rayon="voile">Voiles</button><button type="button" data-rayon="couleur">Couleurs</button><button type="button" data-rayon="sellette">Sellettes</button><button type="button" data-rayon="pilote">Pilotes</button></div><span class="bourse"><i data-objet="plume" data-z=".36"></i><b>0</b></span></div>
   <div id="etal"></div>
   <div id="fiche"><div><h2 id="article-nom"></h2><p id="article-txt" role="status"></p></div><ul id="notes"></ul><button id="acheter" type="button"></button></div>
 </section>
@@ -46,6 +46,12 @@
   </div><ul>
     <li><i data-objet="b-bulle" data-z=".32"></i>Bulle d’air chaud, tu montes</li><li><i data-objet="b-vent" data-z=".32"></i>Grosse rafale qui te pousse</li><li><i data-objet="b-secours" data-z=".32"></i>Secours : s’ouvre seul et te sauve d’un crash</li><li><i data-objet="b-aimant" data-z=".32"></i>Aimant à plumes</li><li><i data-objet="b-eclaircie" data-z=".32"></i>Éclaircie, l’orage recule</li><li><i data-objet="b-or" data-z=".32"></i>Plume d’or, 100 points</li>
   </ul></div><button class="retour" type="button">Retour</button></section>
+
+<section id="scores" class="feuille" hidden><h2>Scores</h2>
+  <div class="filtres"><div id="modes-scores" class="onglets"><button type="button" data-mode="arcade">Arcade</button><button type="button" data-mode="balade">Au gré du vent</button></div><select id="couple-scores" aria-label="Voile et sellette"></select></div>
+  <table id="table-scores"><thead><tr><th scope="col">Place</th><th scope="col" id="col-points">Points</th><th scope="col">Distance</th><th scope="col">Date</th></tr></thead><tbody id="lignes-scores"></tbody></table>
+  <p id="sans-score">Pas encore de vol avec ce couple.</p><p id="ancien-record"></p>
+  <button class="retour" type="button">Retour</button></section>
 
 <section id="reglages" class="feuille" hidden><h2>Réglages</h2>
   <div class="choix">

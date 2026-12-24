@@ -44,7 +44,7 @@ h1,h2,p{margin:0}strong,b,h2{font-weight:700}
 #accueil h1{flex:0 1 150px;min-height:0;display:flex;justify-content:center}#titre{display:block;height:100%;max-width:100%;object-fit:contain}.mode,nav{flex:none}
 .mode{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:4px 18px;min-height:52px;height:17%;max-height:82px;justify-content:center}.mode b{font-size:23px;line-height:1.1}.mode span{font-weight:500;font-size:14px}
 #m-arcade{background:var(--soleil)}
-nav{display:flex;gap:8px}nav button{flex:1;padding:6px 4px;font-size:14px;min-height:40px;white-space:nowrap;background:rgba(255,250,240,.86)}
+nav{display:flex;gap:clamp(4px,1vw,8px)}nav button{flex:1 1 auto;padding:6px 4px;font-size:clamp(12.5px,1.9vw,14px);min-height:40px;white-space:nowrap;background:rgba(255,250,240,.86)}
 #conseil{position:fixed;left:max(26px,env(safe-area-inset-left));bottom:14px;max-width:42%;font-size:13px;background:var(--papier);border-radius:8px;padding:6px 10px}#conseil:empty{display:none}
 .feuille{z-index:2;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100% - 40px));max-height:calc(100% - 16px);overflow:auto;background:var(--papier);border:1.8px solid var(--encre);border-radius:var(--main);padding:14px 20px;display:flex;flex-direction:column;gap:10px;font-weight:500}
 .feuille h2{font-size:22px}.feuille .retour{align-self:flex-start;min-width:120px}
@@ -60,6 +60,10 @@ nav{display:flex;gap:8px}nav button{flex:1;padding:6px 4px;font-size:14px;min-he
 #fps{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);font-size:12px;pointer-events:none;background:rgba(255,253,244,.8);border-radius:4px;padding:2px 6px;white-space:nowrap}
 @media (max-width:620px){.colonnes,.choix{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#annonces .vive{animation-name:fondu}@keyframes fondu{0%,80%{opacity:1}100%{opacity:0}}}
+/* scores gardés sur le téléphone */
+.filtres{display:flex;flex-wrap:wrap;gap:8px 14px}.filtres select{flex:1 1 180px;min-width:0}.filtres button{min-height:44px;font-size:14px;padding:4px 12px}
+#table-scores{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#table-scores th,#table-scores td{padding:3px 8px;text-align:right}#table-scores th:first-child{text-align:left;width:4em}#table-scores thead{font-size:13px}#table-scores tbody tr{border-top:1.2px solid rgba(51,65,92,.25)}#table-scores tbody tr:first-child{font-weight:700}#ancien-record{font-size:13.5px}
+#scores h2{min-height:42px}#scores .retour{position:absolute;top:10px;right:16px}
 /* le bilan laisse voir le pilote posé */
 #fin[data-cote=droit]{left:auto;right:var(--d);transform:translateY(-50%)}#fin[data-cote=gauche]{left:var(--g);transform:translateY(-50%)}
 #aide .retour{position:absolute;top:10px;right:16px}#aide{padding-bottom:10px}#aide .colonnes{font-size:13.5px;line-height:1.25}
@@ -73,8 +77,8 @@ nav{display:flex;gap:8px}nav button{flex:1;padding:6px 4px;font-size:14px;min-he
 #conseil{bottom:max(62px,calc(env(safe-area-inset-bottom) + 54px))}
 #hangar{position:fixed;z-index:2;top:8px;bottom:8px;right:max(12px,env(safe-area-inset-right));width:min(60%,520px);display:flex;flex-direction:column;gap:clamp(5px,2.4vh,12px);background:var(--papier);border:1.8px solid var(--encre);border-radius:var(--main);padding:10px 14px}
 .barre{display:flex;align-items:center;gap:8px;flex:none}.barre button{min-height:40px;padding:4px clamp(5px,1.1vw,10px);font-size:clamp(12.5px,1.8vw,14px)}#quitter-hangar{display:grid;place-items:center;min-width:42px}.barre .bourse{margin-left:auto;font-size:18px}
-#rayons{display:flex}#rayons button{border-radius:0;margin-left:-1.6px}#rayons button:first-child{border-radius:14px 0 0 16px;margin:0}#rayons button:last-child{border-radius:0 16px 14px 0}
-#rayons [aria-pressed=true]{background:var(--encre);color:var(--papier)}
+.onglets{display:flex}.onglets button{border-radius:0;margin-left:-1.6px}.onglets button:first-child{border-radius:14px 0 0 16px;margin:0}.onglets button:last-child{border-radius:0 16px 14px 0}
+.onglets [aria-pressed=true]{background:var(--encre);color:var(--papier)}
 #etal{display:flex;gap:7px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x;flex:1 1 104px;min-height:66px;max-height:128px}
 .article{flex:1 0 76px;touch-action:pan-x;padding:4px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;line-height:1.1;background:#e3f2f3}
 .article[aria-pressed=true]{background:var(--soleil)}.article.prix>span{font-weight:700;font-size:15px}
