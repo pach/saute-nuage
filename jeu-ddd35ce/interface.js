@@ -30,7 +30,7 @@ export function preparer(ix, adresse) {
   if (!$('actifs').children.length) for (const k of ['bulle', 'vent', 'aimant', 'secours']) { const d = document.createElement('div'); d.id = 'actif-' + k; d.hidden = true; const i = document.createElement('i'), b = document.createElement('b'); vignette(i, 'b-' + k, .3); d.append(i, b); $('actifs').append(d); }
 }
 
-export function ecran(nom) { document.body.dataset.ecran = nom; for (const k of ['accueil', 'pause', 'fin', 'aide', 'reglages', 'hangar', 'scores']) voir($(k), nom === k); voir($('hud'), ['jeu', 'pause', 'fin'].includes(nom)); voir($('cmds'), nom === 'jeu'); voir($('b-pause'), nom === 'jeu'); }
+export function ecran(nom) { document.body.dataset.ecran = nom; for (const k of ['accueil', 'pause', 'fin', 'aide', 'reglages', 'hangar', 'scores', 'pseudo']) voir($(k), nom === k); voir($('hud'), ['jeu', 'pause', 'fin'].includes(nom)); voir($('cmds'), nom === 'jeu'); voir($('b-pause'), nom === 'jeu'); }
 
 export function hud(jeu) {
   const { v, monde } = jeu, arcade = v.mode === 'arcade', vol = v.ph === 'vol' || v.ph === 'treuil';
@@ -53,4 +53,17 @@ export function fin(jeu, neuf) {
   $('fin-lignes').replaceChildren(...l.map(q => { const tr = document.createElement('tr'); q.forEach((t, i) => { const c = document.createElement(i ? 'td' : 'th'); c.textContent = typeof t === 'number' ? (t < 0 ? '−' : '+') + Math.abs(t) : t; tr.append(c); }); return tr; }));
   poser($('fin-bourse').lastChild, f.plumes ? `+${f.plumes}, ${plumes()} au hangar` : `${plumes()} au hangar`); voir($('fin-record'), neuf); poser($('rejouer'), arcade ? 'Rejouer' : 'Redécoller au treuil'); ecran('fin');
 }
+
+// ---- en ligne
+const QUAND = { jour: 'aujourd’hui', semaine: 'de la semaine', toujours: 'de tous les temps' };
+/** La meilleure place prise par le vol : « 3e aujourd’hui avec ce couple ». */
+export const phraseRang = ({ rang, qui, nom, quand, toutes }) => `${rang === 1 ? '1er' : rang + 'e'} ${qui === 'club' ? `du club ${nom} ` : ''}${QUAND[quand]}${toutes ? ', toutes ailes' : ' avec ce couple'}`;
+const MESSAGES = {
+  'cle-invalide': 'Ce code n’est pas complet : il compte 20 lettres et chiffres.', 'pseudo-invalide': 'De 3 à 16 lettres ou chiffres, avec des espaces, points ou tirets si tu veux.', 'pseudo-interdit': 'Ce pseudo n’est pas accepté. Choisis-en un autre.', 'pseudo-pris': 'Ce pseudo est déjà pris.',
+  inconnu: 'Aucun pseudo ne correspond à ce code.', version: 'Mets le jeu à jour pour publier tes scores.', reseau: 'Pas de réseau. Réessaie plus tard.', different: 'Vol refusé : le serveur trouve un autre résultat.', panne: 'La vérification n’a pas abouti. Ce vol reste sur ton téléphone.',
+  copie: 'Vol refusé : il a déjà été envoyé par quelqu’un d’autre.', invalide: 'Vol refusé : il est illisible.', lourd: 'Ce vol est trop long pour être publié.', trop: 'Beaucoup de vols en une heure : la suite partira plus tard.', 'serveur-ancien': 'Le serveur se met à jour : ton vol partira plus tard.', perdu: 'Vol refusé : sa distance n’est pas validée.', inacheve: 'Vol refusé : le serveur n’en trouve pas la fin.',
+};
+export const message = code => MESSAGES[code] ?? 'Le serveur a eu un souci. Réessaie plus tard.';
+/** La ligne du classement sous le bilan ; vide sans réseau. */
+export function rang(texte) { voir($('fin-rang'), texte); poser($('fin-rang'), texte); }
 export { BONUS };

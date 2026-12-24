@@ -1,6 +1,8 @@
 // Les résultats gardés sur le téléphone : les cinq meilleurs vols de chaque couple voile-sellette, dans chaque mode. Aucun affichage.
 import { memoire } from './outils.js';
-import { REGLES } from './rejeu.js';
+import { REGLES, PAS_MAXI } from './rejeu.js';
+import { PAS, LIMITE } from './vol.js';
+import { jourParis } from './dates.js';
 import { COUPLES } from './ailes.js';
 const CLE = 'resultats', GARDES = 5, MODES = ['arcade', 'balade'];
 const objet = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {}, lisible = r => Number.isFinite(r?.points) && Number.isFinite(r?.metres) && Number.isFinite(r?.temps);
@@ -31,3 +33,21 @@ export function ancienRecord() {
   const r = objet(memoire.lire('records', null)), n = (m, k) => { const v = objet(r[m])[k]; return Number.isFinite(v) && v > 0 ? v : 0; }, a = { arcade: { total: n('arcade', 'total'), km: n('arcade', 'km') }, balade: { temps: n('balade', 'temps'), km: n('balade', 'km') } };
   return a.arcade.total || a.balade.km ? a : null;
 }
+
+// ---- vols en attente d'envoi : seuls les meilleurs du jour partent, par mode et par couple
+// VolEnAttente : { id, regles, mode, couple, graine, gestes, faitLe, points, metres } ; metres vaut 0 si la distance n'est pas acquise, points 0 en balade
+const POIDS = 204800, RESERVE = 1e6, groupe = v => `${jourParis(v.faitLe)} ${v.mode} ${v.couple}`;
+export const attente = () => { const l = memoire.lire('attente', []); return Array.isArray(l) ? l.filter(v => v && typeof v.id === 'string' && typeof v.gestes === 'string' && Number.isFinite(v.faitLe)) : []; };
+export const oublier = id => memoire.ecrire('attente', attente().filter(v => v.id !== id));
+/** Met le vol en attente s'il bat les points ou la distance du jour, envoyés ou non. */
+export function proposer(vol) {
+  if (vol.gestes.length > POIDS || !(vol.points > 0 || vol.metres > 0)) return false;
+  const jour = jourParis(vol.faitLe), lu = objet(memoire.lire('jour', {})), base = lu.jour === jour ? objet(lu.base) : {}, cle = groupe(vol), b = { points: 0, metres: 0, ...objet(base[cle]) }; if (vol.points <= b.points && vol.metres <= b.metres) return false;
+  base[cle] = { points: Math.max(b.points, vol.points), metres: Math.max(b.metres, vol.metres) }; memoire.ecrire('jour', { jour, base });
+  const l = [...attente(), vol], g = l.filter(v => groupe(v) === cle), premier = k => g.reduce((a, v) => v[k] > a[k] ? v : a), utiles = new Set([premier('points'), premier('metres')]), reste = l.filter(v => groupe(v) !== cle || utiles.has(v));
+  let poids = reste.reduce((n, v) => n + v.gestes.length, 0); while (poids > RESERVE) poids -= reste.shift().gestes.length; memoire.ecrire('attente', reste); return true;
+}
+/** Le serveur refait 60 minutes de vol, ou 90 minutes avec la préparation au sol : au-delà, il trouverait le vol inachevé. n : pas joués, reel : secondes de vol. */
+export const rejouable = (n, reel) => n - Math.max(0, reel - LIMITE) / PAS <= PAS_MAXI;
+/** Quand on change d'identité, ce qui attendait n'est plus à nous ; les résultats du téléphone, eux, restent. */
+export function viderAttente() { memoire.ecrire('attente', []); memoire.ecrire('jour', {}); }
