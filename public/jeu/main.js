@@ -11,9 +11,10 @@ import * as hangar from './hangar.js';
 import * as comptoir from './comptoir.js';
 import * as carnet from './carnet.js';
 import { coder, REGLES } from './rejeu.js';
+import * as pseudo from './pseudo.js';
 import * as enligne from './enligne.js';
-import { noterVol, meilleureDistance, proposer, rejouable } from './scores.js';
-import { grouper, franchis, phrase } from './fanions.js';
+import { noterVol, meilleureDistance, proposer, rejouable, attente } from './scores.js';
+import { grouper, reunir, franchis, phrase } from './fanions.js';
 const VERSION = 'dev'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
@@ -79,11 +80,19 @@ const dire = (k, d) => DIT[k]?.(d);
 const saluer = f => { ui.annonce(phrase(f), 'bon'); son.note([659, 784, 988], .25, .08); son.vibrer(30); }; // fanion dépassé : aucun point, et le record ne se gagne qu'au posé
 
 // ---- en ligne : jamais pendant un vol, et tout échec est silencieux
-const libre = () => etat === 'accueil' || finVue, echanger = () => enligne.envoyer(libre).catch(() => []);
-/** Met le vol fini en attente s'il compte. Après un treuil, le vol compté est déjà parti. */
+const libre = () => etat === 'accueil' || finVue, MODES = ['arcade', 'balade'];
+/** Envoie ce qui attend, puis relit les records des fanions. Rend les suivis des vols. */
+async function echanger() { const l = await enligne.envoyer(libre).catch(() => []); if (libre()) for (const m of MODES) enligne.rafraichirReperes(m, coupleDe(hangar.porte())); return l; }
+/** Met le vol fini en attente s'il compte, et rend son numéro. Après un treuil, le vol compté est déjà parti. */
 function publier(f) {
   if (jeu.v.remorque || enligne.choix() === 'non' || !rejouable(jeu.n, jeu.v.reel)) return null; const faitLe = Date.now(), id = `${faitLe}-${jeu.graine}`;
   return proposer({ id, regles: REGLES, mode, couple: jeu.couple, graine: jeu.graine, gestes: coder(jeu.journal), faitLe, points: mode === 'arcade' ? f.total : 0, metres: f.valide ? Math.round(f.km * 1000) : 0 }) ? id : null;
+}
+/** Sous le bilan : le bouton pour publier, puis la vérification et la place obtenue. Rien sans réseau. */
+async function annoncerRang(id) {
+  const vu = jeu, ici = () => jeu === vu && finVue, moi = enligne.identite(), n = attente().length; ui.rang(''); $('publier').hidden = !!moi || !n || enligne.choix() === 'non'; $('publier').textContent = id ? 'Publier ce vol' : 'Publier mes vols'; $('publier').onclick = () => pseudo.demander(() => { ui.ecran('fin'); annoncerRang(id); });
+  let s = (await echanger()).find(q => q.id === id); if (!moi || !s || !ici()) return; if (s.etat === 'verification') { ui.rang('En vérification'); s = await enligne.suivre(s.vol, libre); if (!ici()) return; }
+  if (s?.etat === 'refuse') return ui.rang(ui.message(s.motif)); if (s?.etat !== 'accepte') return ui.rang(''); const r = await enligne.flatteur(s.vol).catch(() => null); if (ici()) ui.rang(r ? ui.phraseRang(r) : 'Vol publié');
 }
 addEventListener('online', () => { if (libre()) echanger(); });
 
@@ -92,7 +101,8 @@ function accueil() { encaisser(); comptoir.compter(); etat = 'accueil'; son.tair
 function lancer(m) {
   encaisser(); mode = m; son.ouvrir(); pleinEcran(); const graine = 1 + Math.floor(Math.random() * 9999), p = hangar.porte();
   jeu = Object.assign(creerVol(ix, m, graine, dire, hangar.reglage(p)), { graine, couple: coupleDe(p) }); horloge = creerHorloge(jeu); vol = { ...jeu, v: horloge.vue }; // vol : ce que la scène dessine
-  fanions = grouper([[jeu.couple, false], ['*', true]].map(([c, toutes]) => ({ sorte: 'moi', pseudo: 'Moi', metres: meilleureDistance(m, c)?.metres ?? 0, toutes }))); scene.poserFanions(fanions); // ils ne bougent plus jusqu'au prochain vol
+  const miens = [[jeu.couple, false], ['*', true]].map(([c, toutes]) => ({ sorte: 'moi', pseudo: 'Moi', metres: meilleureDistance(m, c)?.metres ?? 0, toutes }));
+  fanions = grouper(reunir(miens, enligne.reperes(m, jeu.couple), enligne.identite()?.pseudo ?? null)); scene.poserFanions(fanions); // ils ne bougent plus jusqu'au prochain vol
   scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille();
 }
 function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; encaisser(); son.taire(); relacher(); ui.ecran('pause'); }
@@ -113,9 +123,9 @@ function relacher() { if (jeu) { for (const c of [5, 7, 0]) jeu.geste(c); ui.cra
   const tenir = (id, oui, non) => { const b = $(id); b.addEventListener('pointerdown', e => { if (etat !== 'jeu') return; e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('bas'); oui(); }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { if (!b.classList.contains('bas')) return; b.classList.remove('bas'); non(); }); };
   tenir('acc', () => { son.ouvrir(); jeu.geste(4); }, () => jeu.geste(5)); tenir('tourner', () => jeu.geste(6), () => jeu.geste(7));
   const acc = new Set(['ShiftLeft', 'ShiftRight', 'ArrowRight']);
-  addEventListener('keydown', e => { if (e.code === 'Escape') { etat === 'jeu' ? pause() : reprendre(); return; } if (etat !== 'jeu') return; if (['ArrowUp', 'ArrowDown', 'Space', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.code === 'ArrowDown' && (!e.repeat || jeu.cmd.frein < 2)) { crans(jeu.cmd.frein + 1); return; } if (e.repeat) return; if (e.code === 'ArrowUp') crans(jeu.cmd.frein - 1); else if (e.code === 'Space') jeu.geste(6); else if (acc.has(e.code)) { son.ouvrir(); jeu.geste(4); } });
-  addEventListener('keyup', e => { if (etat !== 'jeu') return; if (e.code === 'Space') { e.preventDefault(); jeu.geste(7); } else if (acc.has(e.code)) jeu.geste(5); else if (e.code === 'ArrowDown') crans(0); });
-  addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', relacher);
+  addEventListener('keydown', e => { if (e.code === 'Escape') { etat === 'jeu' ? pause() : reprendre(); return; } if (etat !== 'jeu' || finVue) return; if (['ArrowUp', 'ArrowDown', 'Space', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.code === 'ArrowDown' && (!e.repeat || jeu.cmd.frein < 2)) { crans(jeu.cmd.frein + 1); return; } if (e.repeat) return; if (e.code === 'ArrowUp') crans(jeu.cmd.frein - 1); else if (e.code === 'Space') jeu.geste(6); else if (acc.has(e.code)) { son.ouvrir(); jeu.geste(4); } });
+  addEventListener('keyup', e => { if (etat !== 'jeu' || finVue) return; if (e.code === 'Space') { e.preventDefault(); jeu.geste(7); } else if (acc.has(e.code)) jeu.geste(5); else if (e.code === 'ArrowDown') crans(0); });
+  addEventListener('contextmenu', e => { if (!e.target.closest?.('#pseudo')) e.preventDefault(); }); /* coller son code */ addEventListener('blur', relacher);
 }
 
 // ---- boucle
@@ -132,7 +142,7 @@ function boucle(ms) {
   if (etat === 'jeu') { const loin = jeu.v.max; horloge.avancer(dt); if (!jeu.v.remorque) franchis(fanions, loin, jeu.v.max).forEach(saluer); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   peindre();
-  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); publier(f); echanger(); } }
+  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); annoncerRang(publier(f)); } }
   const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
   if (reel < 500) mesurer(reel, cout);
 }
@@ -142,8 +152,8 @@ function appliquer() { document.body.dataset.mains = reglages.mains; son.regler(
 for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-fps', 'fps']]) { $(id).checked = reglages[k]; $(id).onchange = e => { reglages[k] = e.target.checked; appliquer(); }; }
 $('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); }; $('r-bride').onchange = e => { bride = +e.target.value; qualite(); taille(); };
 const ouvrir = n => { etat = etat === 'accueil' ? 'accueil' : etat; ui.ecran(n); };
-$('b-hangar').onclick = () => { comptoir.ouvrir(); ouvrir('hangar'); }; $('quitter-hangar').onclick = () => { comptoir.fermer(); ui.ecran('accueil'); };
-$('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); ouvrir('scores'); }; $('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; ouvrir('reglages'); };
+$('b-hangar').onclick = () => { comptoir.ouvrir(); ouvrir('hangar'); }; $('quitter-hangar').onclick = () => { comptoir.fermer(); ui.ecran('accueil'); echanger(); };
+$('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); ouvrir('scores'); }; $('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; pseudo.ouvrirReglages(echanger); ouvrir('reglages'); };
 document.querySelectorAll('.retour').forEach(b => b.onclick = () => ui.ecran('accueil')); document.querySelectorAll('.menu').forEach(b => b.onclick = accueil);
 $('m-arcade').onclick = () => lancer('arcade'); $('m-balade').onclick = () => lancer('balade'); $('b-pause').onclick = pause; $('reprendre').onclick = reprendre; $('recommencer').onclick = () => lancer(mode); $('rejouer').onclick = rejouer;
 $('recharger').onclick = () => reparer().catch(() => { $('infos').textContent = 'Pas de réseau : rien n’a été effacé.'; });
