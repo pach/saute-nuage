@@ -7,3 +7,8 @@ serveur/.env*
 serveur/.convex/
 serveur/AGENTS.md
 serveur/CLAUDE.md
+serveur/.agents/
+serveur/.claude/
+serveur/skills-lock.json
+serveur/convex/_generated/ai/
+serveur/convex/tsconfig.json
