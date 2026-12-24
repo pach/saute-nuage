@@ -20,4 +20,4 @@ Réglages de difficulté : `MODES` et `SOURCES` dans `public/jeu/monde.js`, `CRA
 ## Un vol se rejoue à l'identique
 La simulation (`calcul.js`, `outils.js`, `gabarit.js`, `ailes.js`, `monde.js`, `vol.js`) avance par pas de 1/60 s, sans calcul propre au navigateur ni hasard. Avec le numéro du monde, le couple voile-sellette et les gestes notés, `rejeu.js` refait donc exactement le même vol. `horloge.js` relie ces pas aux images de l'écran.
 
-**Tout réglage du vol changé demande un nouveau `REGLES`** dans `rejeu.js`. `atelier/regles.json` garde 56 vols de référence ; après une modification de ces fichiers, `node atelier/regles.mjs` les refait, et refuse si un vol a changé sans nouveau numéro.
+**Tout réglage du vol changé demande un nouveau `REGLES`** dans `rejeu.js`. `atelier/regles.json` garde des vols de référence : ensemble, ils montrent chaque figure, chaque ramassage, chaque incident et chaque fin de vol. Après une modification de ces fichiers, `node atelier/regles.mjs` les refait en une demi-minute, et refuse sans nouveau numéro. Si seule l’écriture du code a changé, ou un prix du hangar : `node atelier/regles.mjs --identique`.
