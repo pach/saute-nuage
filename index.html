@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#6fb0dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Saute-nuage">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="icon" href="img/icone-192.png">
-<link rel="stylesheet" href="style-881449c.css"><script type="module" src="jeu-881449c/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
+<link rel="stylesheet" href="style-4bd8de5.css"><script type="module" src="jeu-4bd8de5/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
 <body data-ecran="charge">
 <canvas id="jeu"></canvas>
 
@@ -24,13 +24,13 @@
   <h1><img id="titre" src="img/titre.webp" alt="Saute-nuage"></h1>
   <button class="mode" id="m-arcade" type="button"><b>Arcade</b><span id="rec-arcade"></span></button>
   <button class="mode" id="m-balade" type="button"><b>Au gré du vent</b><span id="rec-balade"></span></button>
-  <nav><button id="b-aide" type="button">Comment jouer</button><button id="b-reglages" type="button">Réglages</button><button id="b-installer" type="button">Installer</button></nav>
+  <nav><button id="b-aide" type="button">Comment jouer</button><button id="b-scores" type="button">Scores</button><button id="b-reglages" type="button">Réglages</button><button id="b-installer" type="button">Installer</button></nav>
   <button id="b-hangar" class="bourse" type="button">Hangar <i data-objet="plume" data-z=".36"></i><b>0</b></button>
   <p id="conseil" role="status"></p>
 </main>
 
 <section id="hangar" hidden aria-label="Hangar">
-  <div class="barre"><button id="quitter-hangar" type="button" aria-label="Retour"><svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M18 8H3M9 2 3 8l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="rayons"><button type="button" data-rayon="voile">Voiles</button><button type="button" data-rayon="couleur">Couleurs</button><button type="button" data-rayon="sellette">Sellettes</button><button type="button" data-rayon="pilote">Pilotes</button></div><span class="bourse"><i data-objet="plume" data-z=".36"></i><b>0</b></span></div>
+  <div class="barre"><button id="quitter-hangar" type="button" aria-label="Retour"><svg viewBox="0 0 20 16" width="20" height="16" aria-hidden="true"><path d="M18 8H3M9 2 3 8l6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="rayons" class="onglets"><button type="button" data-rayon="voile">Voiles</button><button type="button" data-rayon="couleur">Couleurs</button><button type="button" data-rayon="sellette">Sellettes</button><button type="button" data-rayon="pilote">Pilotes</button></div><span class="bourse"><i data-objet="plume" data-z=".36"></i><b>0</b></span></div>
   <div id="etal"></div>
   <div id="fiche"><div><h2 id="article-nom"></h2><p id="article-txt" role="status"></p></div><ul id="notes"></ul><button id="acheter" type="button"></button></div>
 </section>
@@ -40,12 +40,19 @@
     <p><b>Freins, à droite.</b> Glisse le pouce : les mains s’arrêtent sur quatre crans. Lève le pouce, elles remontent. Bras hauts pour filer, poids des mains pour chuter moins vite, mousquetons pour serrer le virage et se poser, sous les fesses pour l’arrondi, tout près du sol. Plus haut, l’aile décroche.</p>
     <p><b>Accélérer, à gauche.</b> Garde appuyé. Freine ensuite d’un coup : la vitesse devient de la hauteur.</p>
     <p><b>Te poser.</b> La cible rapporte le plus. Hors terrain, le vol compte sans bonus. Un crash coûte un quart du score et la distance ; l’orage te fait tout perdre.</p>
+    <p><b>Fanions.</b> Ils marquent tes plus longs vols. Dépasse-les, puis pose-toi sans crash pour valider la distance.</p>
     <p><b>Tourner.</b> Un appui bref fait demi-tour, un appui gardé enroule.</p>
     <p><b>Monter.</b> Le noyau d’un thermique se promène et finit par s’éteindre. Un nuage haut et gros signale un thermique fort, qui monte plus haut. Quand le vent se lève, la colonne penche : suis-la en montant. Le vent remonte aussi les pentes qui lui font face : longe-les en faisant des demi-tours. Il tourne, et tombe parfois : regarde la manche à air.</p>
     <p><b>Plumes.</b> Chacune rejoint ta bourse, même si tu t’écrases. Une dorée en vaut cinq. Dépense-les au hangar.</p>
   </div><ul>
     <li><i data-objet="b-bulle" data-z=".32"></i>Bulle d’air chaud, tu montes</li><li><i data-objet="b-vent" data-z=".32"></i>Grosse rafale qui te pousse</li><li><i data-objet="b-secours" data-z=".32"></i>Secours : s’ouvre seul et te sauve d’un crash</li><li><i data-objet="b-aimant" data-z=".32"></i>Aimant à plumes</li><li><i data-objet="b-eclaircie" data-z=".32"></i>Éclaircie, l’orage recule</li><li><i data-objet="b-or" data-z=".32"></i>Plume d’or, 100 points</li>
   </ul></div><button class="retour" type="button">Retour</button></section>
+
+<section id="scores" class="feuille" hidden><h2>Scores</h2>
+  <div class="filtres"><div id="modes-scores" class="onglets"><button type="button" data-mode="arcade">Arcade</button><button type="button" data-mode="balade">Au gré du vent</button></div><select id="couple-scores" aria-label="Voile et sellette"></select></div>
+  <table id="table-scores"><thead><tr><th scope="col">Place</th><th scope="col" id="col-points">Points</th><th scope="col">Distance</th><th scope="col">Date</th></tr></thead><tbody id="lignes-scores"></tbody></table>
+  <p id="sans-score">Pas encore de vol avec ce couple.</p><p id="ancien-record"></p>
+  <button class="retour" type="button">Retour</button></section>
 
 <section id="reglages" class="feuille" hidden><h2>Réglages</h2>
   <div class="choix">

@@ -1,6 +1,6 @@
 // La scène : choisit quoi montrer et où. Tout passe par des images déjà prêtes.
 import { lerp, mod, clamp, st01, TAU, PI } from './outils.js';
-import { pilote as gabarit, echellePlume, echelleBallon } from './gabarit.js';
+import { pilote as gabarit, zoomVers, echellePlume, echelleBallon } from './gabarit.js';
 
 export const HT = 360;
 const NPSI = 16, S0 = 15, COM = [0, .3, .65, 1], PIT = [-.4, -.2, 0, .18, .36];
@@ -29,7 +29,7 @@ export function suspendre(lieu, y, { sol, z, S, mx, t }) {
 }
 
 export function creerScene(R, art) {
-  const { im, objets: O } = art, cam = { x: -520, z: 1.9, dir: 1 }; let W = 780, base = 0, tenue = []; const o1 = art.im.objets;
+  const { im, objets: O } = art, cam = { x: -520, z: 1.9, dir: 1 }; let W = 780, base = 0, tenue = [], eclair = 0, attente = 1, fanions = [], textes = null; const o1 = art.im.objets;
   const sx = x => W / 2 + (x - cam.x) * cam.z, sy = h => base - h * cam.z;
   const obj = (k, x, y, z = 1, a = 1, coul, mir) => { const q = O[k]; R.img(o1, q[0], q[1], q[2], q[3], x - q[4] * z, y - q[5] * z, q[6] * z, q[7] * z, a, mir, coul); };
   const rect = (x, y, w, h, coul, a = 1) => { const q = O.blanc; R.img(o1, q[0] + 4, q[1] + 4, 4, 4, x, y, w, h, a, false, coul); };
@@ -37,8 +37,11 @@ export function creerScene(R, art) {
   const plein = (t, a) => R.img(t, 0, 0, t.w, t.h, 0, 0, W, HT, a);
   const bande = (t, off, y, z) => { const w = t.w * z; for (let x = -mod(off, w); x < W; x += w) R.img(t, 0, 0, t.w, t.h, x, y, w + .6, t.h * z); };
 
-  function camera(v, m, dt, menu) { const a = v.h - m.sol(v.x), zc = clamp(150 / Math.max(a, 1), .52, menu ? .8 : 1.9); cam.z += (zc - cam.z) * Math.min(1, dt * 1.7); v.zoom = cam.z; cam.dir += (Math.cos(v.th) - cam.dir) * Math.min(1, dt * .9); if (!v.avale) cam.x += (v.x + cam.dir * W * (menu ? .24 : .17) / cam.z - cam.x) * Math.min(1, dt * 3.2); }
-  function caler(v, menu) { cam.x = v.x + W * (menu ? .24 : .1); v.zoom = cam.z = menu ? .7 : 1.9; cam.dir = 1; }
+  /** En jeu, le zoom vient de la simulation (vol.js) ; à l'accueil, la caméra le calcule. */
+  function camera(v, m, dt, menu) { if (menu) v.zoom = zoomVers(v.zoom, v.h - m.sol(v.x), dt, .8); cam.z = v.zoom; cam.dir += (Math.cos(v.th) - cam.dir) * Math.min(1, dt * .9); if (!v.avale) cam.x += (v.x + cam.dir * W * (menu ? .24 : .17) / cam.z - cam.x) * Math.min(1, dt * 3.2); }
+  function caler(v, menu) { cam.x = v.x + W * (menu ? .24 : .1); if (menu) v.zoom = .7; cam.z = v.zoom; cam.dir = 1; }
+  /** Éclairs de l'orage, une fois par image : rend la force du tonnerre à jouer, sinon null. Ils ne changent rien au vol. */
+  function foudre(v, dt) { if (v.orage == null) { eclair = 0; attente = 1; return null; } eclair = Math.max(0, eclair - dt * 3); if (v.fin || (attente -= dt) >= 0) return null; const d = v.x - v.orage; attente = 2 + 4 * Math.random() + d / 300; eclair = 1; return 1 - d / 1200; }
 
   // la voile d'abord, le pilote par-dessus : deux jeux d'images qui se marient librement
   function aile(x, y, S, o, t, a = 1, seul = false) { const [k, mir] = choisir(o, t); for (const { vues, planches } of seul ? tenue.slice(1) : tenue) { const q = vueDe(vues, k), z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); } }
@@ -57,6 +60,18 @@ export function creerScene(R, art) {
   // manche à air : couchée par le vent, pendante quand il tombe
   function manche(m, x, h, L, t) { const X = sx(x); if (X < -60 || X > W + 60) return; const w = m.vent, f = Math.min(1, Math.abs(w) * 1.15), an = lerp(1.5, .1, f) + Math.sin(t * (3 + 5 * f) + x) * (.03 + .06 * f), Y = sy(m.sol(x) + h), s = w < 0 ? -1 : 1, l = L * cam.z; trait('manche', X, Y, X + s * Math.cos(an) * l, Y + Math.sin(an) * l, l * 18 / 44, 1); }
 
+  /** Plante les fanions du vol, six au plus. Leurs textes sont écrits ici une fois pour toutes, sur une seule texture. */
+  function poserFanions(l) {
+    if (textes) R.liberer(textes); textes = null; fanions = l.slice(0, 6); if (!fanions.length) return;
+    const e = document.createElement('canvas'); e.width = 512; e.height = 256; const x = e.getContext('2d'); x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = '#fffaf0'; x.fillStyle = '#33415c';
+    fanions.forEach((f, i) => [f.nom, f.distance].forEach((txt, n) => { let p = n ? 28 : 34; const X = i % 2 * 256 + 128, Y = (i >> 1) * 85 + (n ? 75 : 42); do x.font = `700 ${p}px "Gill Sans","Avenir Next","Trebuchet MS",Roboto,sans-serif`; while (x.measureText(txt).width > 238 && --p > 12); x.strokeText(txt, X, Y, 246); x.fillText(txt, X, Y, 246); }));
+    textes = R.texture(e, 512, 256);
+  }
+  function planter(m) {
+    const z = cam.z, g = .7 * z + .3, k = .3 * z + .6; // de loin, ils rétrécissent moins que le décor
+    fanions.forEach((f, i) => { const X = sx(f.x); if (X < -90 || X > W + 90) return; const Y = sy(m.sol(f.x)) + 3 * z; obj(`fanion-${f.sorte}${f.raye ? '-raye' : ''}`, X, Y, g); R.img(textes, i % 2 * 256, (i >> 1) * 85, 256, 85, X + 11 * g - 64 * k, Y - 59 * g - 41 * k, 128 * k, 42.5 * k); });
+  }
+
   function dessiner(jeu, t, { menu = false, detail = 2, jour = null } = {}) {
     const { v, monde: m } = jeu, z = cam.z, a = Math.max(0, v.h - m.sol(v.x)), { h, S, pied } = gabarit(z, v.deb), gy = lerp(212, 150, h); base = gy + a * z + pied + (v.h - a) * z;
     R.debut();
@@ -70,6 +85,7 @@ export function creerScene(R, art) {
     if (detail) souffles(m, t);
     manche(m, -500, 41, 28, t); for (let i = i0; i <= i1; i++) m.TR[mod(i, m.TR.length)].forEach((k, n) => { if (k === 'atterro') manche(m, i * m.CL + n * 300 + 246, 53, 40, t); });
 
+    if (!menu) planter(m);
     const vis = m.visibles.filter(q => { const X = sx(q.x); return q.k > .02 && X > -170 && X < W + 170 + 180 * z; }); // marge à droite : les colonnes penchent vers la gauche
     const air = () => { for (const q of vis) colonne(q, m, t, detail > 1 ? 7 : 4); for (const q of vis) { const X = sx(m.derive(q, q.plafond, t)), y = sy(q.plafond + 12), gros = .8 + .4 * q.vigueur; if (y < -30) continue; if (q.etat === 'meurt' && q.k < .5) obj('wi', X, y - 20, .7 * z + .3, .5 + q.k); else obj('cu', X, y, (.35 + .65 * q.k) * (.75 * z + .42) * gros); const an = t * 1.1 + q.ph, hb = 210 + 60 * Math.sin(t * .13 + q.ph); if (detail && q.k > .5) { const c = Math.cos(an); obj('buse' + (Math.abs(Math.sin(an)) > .7 ? 0 : c > 0 ? 1 : 2), sx(m.derive(q, hb, t)) + Math.sin(an) * q.r * z, sy(hb) + c * 5 * z, .5 * z + .22, 1, undefined, c < 0); } } };
     // plumes et ballons
@@ -91,9 +107,9 @@ export function creerScene(R, art) {
   }
 
   function front(X, t, v) {
-    const e = v.eclair; if (e > .02) rect(0, 0, W, HT, [244, 241, 255], e * .3); if (X < -330) return; const q = O.rideau; if (X > 190) rect(0, 0, X - 189, HT, [58, 60, 96], .96); R.img(o1, q[0] + 1, q[1] + 4, q[2] - 2, 8, X - 190, 0, 300, HT, .96, false, [64, 66, 102]);
+    const e = eclair; if (e > .02) rect(0, 0, W, HT, [244, 241, 255], e * .3); if (X < -330) return; const q = O.rideau; if (X > 190) rect(0, 0, X - 189, HT, [58, 60, 96], .96); R.img(o1, q[0] + 1, q[1] + 4, q[2] - 2, 8, X - 190, 0, 300, HT, .96, false, [64, 66, 102]);
     for (let i = 0; i < 46; i++) { const x = X + 70 - mod(Math.sin(i * 12.99) * 43758.5, 420), y = 110 + mod(Math.sin(i * 78.23) * 9631.7 + t * 520, 270); if (x > -10) trait('fil', x, y, x - 7, y + 20, 2, .45 * st01(X + 90, X - 20, x), [213, 220, 240]); }
     obj('cb', X - 300, 176, 1.5); obj('cb', X - 90 + Math.sin(t * .7) * 3, 158, 1.35); if (e > .35) obj('eclair', X - 60 - mod(Math.floor(v.orage) * 7, 90), 206, 1, e);
   }
-  return { camera, caler, dessiner, habiller(t) { tenue = t; }, largeur(w) { W = w; }, cam, ecran: (x, h) => [sx(x), sy(h)] };
+  return { camera, caler, foudre, poserFanions, dessiner, habiller(t) { tenue = t; }, largeur(w) { W = w; }, cam, ecran: (x, h) => [sx(x), sy(h)] };
 }
