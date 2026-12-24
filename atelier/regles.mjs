@@ -1,9 +1,9 @@
 // Vols de référence : ils prouvent que la simulation n'a pas bougé. Après un changement voulu : node atelier/regles.mjs
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { isDeepStrictEqual } from 'node:util';
-import { REGLES, coder, rejouer } from '../public/jeu/rejeu.js'; import { COUPLES } from '../public/jeu/ailes.js'; import { volRobot } from './robot.mjs';
+import { REGLES, coder, rejouer } from '../public/jeu/rejeu.js'; import { COUPLES } from '../public/jeu/ailes.js'; import { volRobot } from './robot.mjs'; import { bilan } from './bilan.mjs';
 const lire = f => readFileSync(new URL(f, import.meta.url), 'utf8'), FICHIER = new URL('./regles.json', import.meta.url);
 export const ix = JSON.parse(lire('../public/img/index.json'));
-export const bilan = ({ v: { fin }, n }) => fin ? [fin.titre, fin.total, fin.km, fin.valide, n] : [null, 0, 0, false, n];
+export { bilan };
 /** Change dès qu'un fichier de la simulation ou le relief change. */
 export function empreinte() { const h = createHash('sha256'); for (const f of ['calcul', 'outils', 'gabarit', 'ailes', 'monde', 'vol', 'rejeu']) h.update(lire(`../public/jeu/${f}.js`)); return h.update(JSON.stringify([ix.TR, ix.CL, ix.sols, ix.montagne])).digest('hex'); }
 function fabriquer() {

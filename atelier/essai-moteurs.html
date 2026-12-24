@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Essai des moteurs</title>
+<body style="margin:0;padding:24px;font:600 18px/1.4 sans-serif;background:#fffaf0;color:#33415c"><h1 id="titre" style="font-size:34px">Je refais les vols…</h1><pre id="detail" style="white-space:pre-wrap"></pre>
+<script type="module">
+// Refait les vols de référence par paquets de 4, compare chaque bilan et envoie le résultat à essai-moteurs.mjs
+import { rejouer } from '../public/jeu/rejeu.js'; import { bilan } from './bilan.mjs';
+const $ = id => document.getElementById(id), lire = u => fetch(u).then(r => r.json()); let texte, ms = 0;
+try {
+  const [ix, { vols }] = await Promise.all([lire('../public/img/index.json'), lire('regles.json')]), ecarts = [];
+  for (let i = 0; i < vols.length; i += 4) { const t = performance.now(); for (const q of vols.slice(i, i + 4)) { const b = JSON.stringify(bilan(rejouer(ix, q))), a = JSON.stringify(q.bilan); if (a !== b) ecarts.push(`${q.mode} ${q.couple} : ${a} devient ${b}`); } ms += performance.now() - t; $('titre').textContent = `${Math.min(i + 4, vols.length)} vols sur ${vols.length}`; await new Promise(r => setTimeout(r)); }
+  texte = ecarts.length ? `${ecarts.length} vols différents` : `${vols.length} vols identiques`; $('detail').textContent = ecarts.join('\n'); if (ecarts.length) texte += ' : ' + ecarts.join(' ; ');
+} catch (e) { texte = 'erreur ' + e; }
+$('titre').textContent = texte.slice(0, 60); $('titre').style.color = / identiques$/.test(texte) ? '#157a72' : '#d23f23'; window.TERMINE = texte;
+fetch('/resultat', { method: 'POST', body: JSON.stringify({ texte, ms }) }).catch(() => {});
+</script></body></html>
