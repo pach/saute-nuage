@@ -7,7 +7,7 @@ import * as son from './son.js';
 import * as ui from './interface.js';
 import * as hangar from './hangar.js';
 import * as comptoir from './comptoir.js';
-const VERSION = 'ddb718e'; // numéro inscrit par publier.sh
+const VERSION = '881449c'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
 let ix, R, scene, jeu, etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
@@ -109,7 +109,7 @@ function boucle(ms) {
   if (['accueil', 'jeu'].includes(etat)) { let reste = Math.min(.1, reel / 1000); while (reste > 0) { const d = Math.min(reste, 1 / 45); avancer(d); reste -= d; } } // jeu juste même à 15 images par seconde
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   scene.dessiner(jeu, T, { menu: etat === 'accueil', detail, jour: mode === 'balade' || etat === 'accueil' ? jourDe(etat === 'accueil' ? T : jeu.v.reel) : null });
-  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : 1.3)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
+  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, ui.noterRecord(mode, f)); } }
   const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
   if (reel < 500) mesurer(reel, cout);
 }
@@ -143,7 +143,7 @@ const echec = async e => {
 };
 
 async function demarrer() {
-  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-ddb718e.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
+  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-881449c.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
   await monter(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
   const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };

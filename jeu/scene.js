@@ -9,10 +9,23 @@ const proche = (l, v) => { let m = 0; for (let i = 1; i < l.length; i++) if (Mat
 /** Posture de l'aile la plus proche ; le côté gauche est le miroir du droit. */
 export function choisir(o, t) {
   let ps = mod(o.psi + PI / 2, TAU) - PI / 2, bk = o.bank || 0; const mir = ps > PI / 2; if (mir) { ps = PI - ps; bk = -bk; } const p = o.pitch || 0, ph = n => Math.floor(mod(o.pas, TAU) / TAU * n) % n;
+  if (o.crash) { const { lieu, t: d } = o.crash, bat = q => Math.floor(q / .3) % 2; return [lieu === 'arbres' ? 'ka0' : lieu === 'cables' ? 'kc0' : lieu === 'eau' ? 'ke' + bat(d) : d < .45 ? 'k' + Math.floor(d / .15) : 'ks' + bat(d - .45), mir]; }
   if (o.sol > .03) return [o.cour ? `g${clamp(Math.round(o.sol * 10), 1, 10)},${ph(4)}` : o.joie ? 'joie' : 's' + clamp(Math.round(o.sol * 12), 1, 12), mir];
   if (o.cour) return [`r${clamp(Math.round(p / .15), 0, 3)},${ph(6)}`, mir]; if (o.stall) return ['d' + Math.floor(mod(t, .93) / .3101), mir]; if (o.fold) return ['f' + Math.floor(mod(t, .81) / .2701), mir];
   const n = Math.abs(bk) < .13 ? 0 : Math.sign(bk) * (Math.abs(bk) < .47 ? 1 : 2); if (n || Math.abs(ps - .55) > .2) return [`v${n},${clamp(Math.round((ps + PI / 2) / PI * NPSI), 0, NPSI)}`, mir];
   if (o.acc > .25) return [`a${o.acc > .75 ? 1 : 0},${proche([-.2, 0, .18], p)}`, mir]; if (o.deb > .25) return [`b${proche(COM, o.b)},${o.deb > .75 ? 1 : 0},${p < -.1 ? 0 : 1}`, mir]; return [`c${proche(COM, o.b)},${proche(PIT, p)}`, mir];
+}
+
+/** Image d'une posture ; à défaut sa première variante, sinon le pilote posé. */
+export const vueDe = (vues, k) => vues[k] || vues[k.slice(0, -1) + '0'] || vues.s12;
+
+/** Hauteur du câble du haut au-dessus du sol, dans un tronçon « câbles » (0 à 300) : même courbe que le dessin de l’atelier. */
+export const hauteurCable = mx => { const u = clamp((mx - 48) / 204, 0, 1); return 87 - 80 * u * (1 - u); };
+const CIME = 3.15, FEUILLAGE = 39; // de l’accroche du pilote au haut de l’aile, en S ; hauteur des branches qui la retiennent
+/** Après un choc dans les arbres ou les câbles, le pilote (y à l’écran) glisse jusqu’à ce que l’aile soit accrochée ; jamais vers le haut, jamais sous terre. */
+export function suspendre(lieu, y, { sol, z, S, mx, t }) {
+  if (lieu !== 'arbres' && lieu !== 'cables') return y; const h = lieu === 'cables' ? hauteurCable(mx) : FEUILLAGE;
+  return lerp(y, Math.max(y, Math.min(sol - h * z + CIME * S, sol - 1.3 * S)), st01(0, .35, t));
 }
 
 export function creerScene(R, art) {
@@ -28,7 +41,7 @@ export function creerScene(R, art) {
   function caler(v, menu) { cam.x = v.x + W * (menu ? .24 : .1); v.zoom = cam.z = menu ? .7 : 1.9; cam.dir = 1; }
 
   // la voile d'abord, le pilote par-dessus : deux jeux d'images qui se marient librement
-  function aile(x, y, S, o, t, a = 1, seul = false) { const [k, mir] = choisir(o, t); for (const { vues, planches } of seul ? tenue.slice(1) : tenue) { const q = vues[k], z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); } }
+  function aile(x, y, S, o, t, a = 1, seul = false) { const [k, mir] = choisir(o, t); for (const { vues, planches } of seul ? tenue.slice(1) : tenue) { const q = vueDe(vues, k), z = S / (S0 * q[7]); R.img(planches[q[0]], q[1], q[2], q[3], q[4], mir ? x - (q[3] - q[5]) * z : x - q[5] * z, y - q[6] * z, q[3] * z, q[4] * z, a, mir); } }
 
   // colonne d'air : lueur et rubans ; elle pâlit quand elle s'épuise, et suit son noyau qui se promène
   function colonne(q, m, t, etapes) {
@@ -61,13 +74,13 @@ export function creerScene(R, art) {
     const air = () => { for (const q of vis) colonne(q, m, t, detail > 1 ? 7 : 4); for (const q of vis) { const X = sx(m.derive(q, q.plafond, t)), y = sy(q.plafond + 12), gros = .8 + .4 * q.vigueur; if (y < -30) continue; if (q.etat === 'meurt' && q.k < .5) obj('wi', X, y - 20, .7 * z + .3, .5 + q.k); else obj('cu', X, y, (.35 + .65 * q.k) * (.75 * z + .42) * gros); const an = t * 1.1 + q.ph, hb = 210 + 60 * Math.sin(t * .13 + q.ph); if (detail && q.k > .5) { const c = Math.cos(an); obj('buse' + (Math.abs(Math.sin(an)) > .7 ? 0 : c > 0 ? 1 : 2), sx(m.derive(q, hb, t)) + Math.sin(an) * q.r * z, sy(hb) + c * 5 * z, .5 * z + .22, 1, undefined, c < 0); } } };
     // plumes et ballons
     if (!menu) for (let i = Math.floor((cam.x - g) / m.CL); i <= i1; i++) { const o = m.troncon(i); for (const p of o.plumes) { if (p.pris) continue; const X = sx(p.x), Y = sy(p.h); if (X > -20 && X < W + 20 && Y > -20 && Y < HT + 20) obj(p.or ? 'plume-or' : 'plume', X, Y + Math.sin(t * 3 + p.x) * 2, echellePlume(z)); } for (const b of o.ballons) { if (b.pris) continue; const X = sx(b.x), Y = sy(b.h) + Math.sin(t * 1.6 + b.ph) * 4; if (X > -40 && X < W + 40 && Y > -50 && Y < HT + 50) obj('b-' + b.sorte, X, Y, echelleBallon(z)); } }
-    const px = sx(v.x), py = sy(v.h) - pied, vol = v.ph === 'vol';
+    const px = sx(v.x), vol = v.ph === 'vol', py = v.ph === 'crash' ? suspendre(v.fin.lieu, sy(v.h) - pied, { sol: sy(m.sol(v.x)), z, S, mx: mod(v.x, 300), t: v.tl }) : sy(v.h) - pied;
     if (vol || v.ph === 'treuil') { const gs = sy(m.sol(v.x)); obj('ombre', px, gs + 5 * z, .62 * z + .25, .24, [30, 45, 45]); }
     if (vol && !menu && a < 170 && Math.abs(v.om) < .5 && v.vs > 2) { const s = Math.cos(v.th) >= 0 ? 1 : -1; let x = v.x, y = v.h; for (let i = 0; i < 90 && y > m.sol(x); i++) { x += (s * v.v + m.vent * 10) * .16; y -= v.vs * .16; } obj('fleche', sx(x), sy(m.sol(x)) - 12, .8); }
     if (v.ph === 'treuil' && v.hisse) { const X = sx(v.hisse.x), Y = sy(m.sol(v.hisse.x)); obj('treuil', X, Y - 8 * z, .55 * z + .2); let ax = px, ay = py + S * .3; for (let i = 1; i <= 8; i++) { const u = i / 8, x = lerp(px, X, u), y = lerp(py + S * .3, Y - 10, u) + Math.sin(u * PI) * 14; trait('fil', ax, ay, x, y, 2.6, .85, [51, 65, 92]); ax = x; ay = y; } }
 
     const sol = !vol && !v.avale, pose = v.ph === 'pose', psi = v.th + .55 * Math.cos(v.th);
-    const o = { psi, bank: v.bank, b: v.b, acc: sol ? 0 : v.acc, deb: v.deb, cour: v.v > 5 && sol && v.ph !== 'treuil' && !v.fin, sol: v.avale ? 0 : pose ? st01(.35, 1.9, v.tl) : v.ph === 'crash' ? st01(0, 1, v.tl) : sol ? 1 - st01(0, 1, v.gonf) : 0, joie: pose && v.tl > 2.1, stall: v.dec && !sol, fold: v.ferme > 0 && !sol, pitch: v.ph === 'tempo' || v.ph === 'rate' ? v.dep * .45 : v.tang, pas: v.run };
+    const o = { psi, crash: v.ph === 'crash' && v.fin.lieu !== 'orage' ? { lieu: v.fin.lieu, t: v.tl } : null, bank: v.bank, b: v.b, acc: sol ? 0 : v.acc, deb: v.deb, cour: v.v > 5 && sol && v.ph !== 'treuil' && !v.fin, sol: v.avale ? 0 : pose ? st01(.35, 1.9, v.tl) : v.ph === 'crash' ? st01(0, 1, v.tl) : sol ? 1 - st01(0, 1, v.gonf) : 0, joie: pose && v.tl > 2.1, stall: v.dec && !sol, fold: v.ferme > 0 && !sol, pitch: v.ph === 'tempo' || v.ph === 'rate' ? v.dep * .45 : v.tang, pas: v.run };
     const pilote = () => { if (v.bulle > 0) obj('halo', px, py - S * 2, 2.1, .5 * Math.min(1, v.bulle), [255, 170, 80]); if (v.aimant > 0) obj('halo', px, py - S, 2.4 + .2 * Math.sin(t * 6), .3, [170, 130, 240]); const sv = v.sauf > 0 && vol ? Math.min(st01(2.5, 2.25, v.sauf), st01(0, .3, v.sauf)) : 0; // le secours s'ouvre, puis l'aile reprend
       if (sv) { const q = im.secours, e = S * .062, l = e * (.35 + .65 * sv); R.img(q, 0, 0, q.w, q.h, px + Math.sin(t * 5) * 2 - q.ox * l, py - S * .7 - q.oy * e * sv, q.w * l, q.h * e * sv); }
       aile(px, py + v.zd * .05, S * (1 + v.zd * .0015), sv ? { psi: .55 * (Math.cos(v.th) < 0 ? -1 : 1) + (Math.cos(v.th) < 0 ? PI : 0), b: 0, pitch: 0 } : o, t, 1, sv > .3); };

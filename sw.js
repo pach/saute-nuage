@@ -1,9 +1,9 @@
 // Jeu disponible sans connexion, avec la tenue de base ; les autres se gardent quand on les porte.
 // Une réserve par version, remplie d'un bloc : page, code et images vont toujours ensemble. publier.sh inscrit le numéro.
-const VERSION = 'ddb718e', CACHE = 'saute-nuage-' + VERSION, BASE = ['./', 'style-ddb718e.css', 'manifest.webmanifest', ...['outils', 'rendu', 'monde', 'gabarit', 'vol', 'scene', 'son', 'interface', 'hangar', 'comptoir', 'main'].map(n => `jeu-ddb718e/${n}.js`), 'img/index-ddb718e.json', 'img/icone-192.png'];
+const VERSION = '881449c', CACHE = 'saute-nuage-' + VERSION, BASE = ['./', 'style-881449c.css', 'manifest.webmanifest', ...['outils', 'rendu', 'monde', 'gabarit', 'vol', 'scene', 'son', 'interface', 'hangar', 'comptoir', 'main'].map(n => `jeu-881449c/${n}.js`), 'img/index-881449c.json', 'img/icone-192.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   if (VERSION === 'dev') return self.skipWaiting();
-  const c = await caches.open(CACHE); await c.addAll(BASE.map(u => new Request(u, { cache: 'no-cache' }))); const ix = await (await c.match('img/index-ddb718e.json')).json();
+  const c = await caches.open(CACHE); await c.addAll(BASE.map(u => new Request(u, { cache: 'no-cache' }))); const ix = await (await c.match('img/index-881449c.json')).json();
   const images = [...Object.keys(ix.images), 'objets', 'titre', 'etal', ...Array.from({ length: ix.voiles.duvet }, (_, i) => 'voile-duvet-' + i), ...Array.from({ length: ix.pilotes['classique-assise'] }, (_, i) => 'pilote-classique-assise-' + i)].map(n => n + '.webp').concat('voile-duvet.json', 'pilote-classique-assise.json').map(n => `img/${n}?v=${ix.v}`);
   for (const k of await caches.keys()) if (k.startsWith('saute-nuage-') && k !== CACHE) { const a = await caches.open(k); for (const q of await a.keys()) if (new URL(q.url).searchParams.get('v') === String(ix.v)) await c.put(q, await a.match(q)); } // images inchangées : pas de second téléchargement
   const manque = []; for (const u of images) if (!await c.match(u)) manque.push(u); await c.addAll(manque); await self.skipWaiting();
