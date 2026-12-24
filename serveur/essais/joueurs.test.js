@@ -1,0 +1,14 @@
+import { test, expect } from 'vitest'; import { api } from '../convex/_generated/api.js'; import { serveur, cle, code } from './aide.js'; import { normaliser, verifierNom } from '../convex/noms.js';
+const nommer = (t, n, pseudo) => t.mutation(api.joueurs.nommer, { cle: cle(n), pseudo });
+test('forme normalisée', () => { expect(normaliser('  Léa   ŒUF ')).toBe('lea oeuf'); expect(normaliser('L’Été')).toBe("l'ete"); });
+test('noms permis', () => { for (const [n, r] of [['Léa', ''], ['Les Choucas', ''], ['Lé', 'invalide'], ['a'.repeat(17), 'invalide'], ['...', 'invalide'], ['V\u043el\u0435', 'invalide'], ['<b>x', 'invalide'], ['Falcon', ''], ['Le Con', 'interdit'], ['c.o.n', 'interdit'], ['xZutx', 'interdit']]) expect(verifierNom(n, 3, 16, 'con,*zut'), n).toBe(r); });
+test('unique sans accents ni majuscules', async () => { const t = serveur(); await nommer(t, 1, 'Léa'); expect(await code(nommer(t, 2, 'LEA'))).toBe('pseudo-pris'); });
+test('renvoi, changement, ancien nom libéré', async () => { const t = serveur(); await nommer(t, 1, 'Léa'); await nommer(t, 1, 'Léa'); await nommer(t, 1, 'Thermix'); await nommer(t, 2, 'Léa'); expect(await t.query(api.joueurs.moi, { cle: cle(1) })).toEqual({ pseudo: 'Thermix' }); });
+test('la clé n’est jamais gardée', async () => { const t = serveur(); await nommer(t, 1, 'Léa'); const [j] = await t.run(ctx => ctx.db.query('joueurs').collect()); expect(JSON.stringify(j)).not.toContain(cle(1)); expect(j.empreinte).toMatch(/^[0-9a-f]{64}$/); });
+test('clé inconnue ou mal formée', async () => { const t = serveur(); expect(await t.query(api.joueurs.moi, { cle: cle(9) })).toBe(null); expect(await code(t.mutation(api.joueurs.nommer, { cle: 'abc', pseudo: 'Léa' }))).toBe('cle-invalide'); });
+test('les mots interdits viennent du réglage du serveur', async () => { const t = serveur(); process.env.MOTS_INTERDITS = 'con,*zut'; try { expect(await code(nommer(t, 1, 'Le Con'))).toBe('pseudo-interdit'); expect(await code(nommer(t, 1, 'Falcon'))).toBe('accepté'); } finally { delete process.env.MOTS_INTERDITS; } });
+test('nom nettoyé, et recopié dans les classements', async () => {
+  const t = serveur(); expect(await nommer(t, 1, '  Léa   du  38 ')).toEqual({ pseudo: 'Léa du 38' });
+  await t.run(async ctx => { const joueur = (await ctx.db.query('joueurs').first())._id, vol = await ctx.db.insert('vols', { joueur, regles: 1, mode: 'arcade', couple: 'duvet+assise', graine: 1, empreinte: 'x', faitLe: 0, recu: 0, declare: { points: 1, metres: 0 }, etat: 'accepte', essais: 1 }); await ctx.db.insert('meilleurs', { joueur, pseudo: 'Léa du 38', periode: 'toujours', mode: 'arcade', couple: '*', mesure: 'points', valeur: 1, anti: 0, points: 1, metres: 0, aile: 'duvet+assise', vol, regles: 1, masque: false }); });
+  await nommer(t, 1, 'Thermix'); expect((await t.run(ctx => ctx.db.query('meilleurs').first())).pseudo).toBe('Thermix');
+});
