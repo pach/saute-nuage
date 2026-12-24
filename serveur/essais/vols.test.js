@@ -1,4 +1,4 @@
-import { test, expect, vi, beforeEach, afterEach } from 'vitest'; import { api } from '../convex/_generated/api.js'; import { serveur, cle, code, vols, deposer } from './aide.js'; import R from '../../atelier/regles.json';
+import { test, expect, vi, beforeEach, afterEach } from 'vitest'; import { api, internal } from '../convex/_generated/api.js'; import { serveur, cle, code, vols, deposer } from './aide.js'; import R from '../../atelier/regles.json';
 const T = Date.UTC(2026, 11, 24, 12), H = 36e5; beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(T); }); afterEach(() => vi.useRealTimers());
 const prets = async () => { const t = serveur(); for (const [n, pseudo] of [[1, 'Léa'], [2, 'Barbule']]) await t.mutation(api.joueurs.nommer, { cle: cle(n), pseudo }); return t; };
 const etat = async (t, n, r) => (await t.query(api.vols.etats, { cle: cle(n), vols: [r.vol] }))[0], lignes = t => t.run(ctx => ctx.db.query('meilleurs').collect()), [A, B] = vols('arcade'), [G] = vols('balade'), [C] = vols('arcade', false).filter(v => v.points > 0);
@@ -17,3 +17,11 @@ test('un moins bon vol ne remplace rien', async () => { const t = await prets();
 test('200 Ko de gestes passent, clé inconnue refusée', async () => { const t = await prets(); expect(await code(t.mutation(api.vols.deposer, { cle: cle(1), faitLe: T, ...A, gestes: 'E'.repeat(204800) }))).toBe('accepté'); expect(await code(deposer(t, 9, A))).toBe('inconnu'); });
 test('un joueur ne voit pas les vols d’un autre', async () => { const t = await prets(), r = await deposer(t, 1, A); expect(await t.query(api.vols.etats, { cle: cle(2), vols: [r.vol, 'nimporte'] })).toEqual([]); });
 test('vol de 60 minutes : la distance s’arrête là', async () => { const t = await prets(), { bilan, ...v } = R.vols.find(q => q.bilan[0] === null), metres = Math.round(bilan[2] * 1000), r = await deposer(t, 1, { regles: R.regles, ...v, points: 0, metres }); expect(await etat(t, 1, r)).toMatchObject({ etat: 'accepte', metres }); });
+test('même vol sous d’autres gestes, inutiles : refusé, pour un autre joueur comme pour soi', async () => {
+  const t = await prets(); await deposer(t, 1, A); for (const gestes of ['F' + A.gestes, A.gestes + 'zzzzE']) expect(await etat(t, 2, await deposer(t, 2, { ...A, gestes }))).toMatchObject({ etat: 'refuse', motif: 'copie' });
+  vi.setSystemTime(T + 24 * H); expect((await etat(t, 1, await deposer(t, 1, { ...A, gestes: 'FF' + A.gestes }))).motif).toBe('copie'); const l = await lignes(t); expect(l.length).toBe(8); expect(l.some(q => q.periode === 'j:2026-12-25')).toBe(false);
+});
+test('vol caché par la modération : renvoyé avec un geste inutile, il reste caché', async () => {
+  const t = await prets(); await deposer(t, 1, A); await t.mutation(internal.moderation.masquerScore, { pseudo: 'Léa', periode: 'toujours', mode: 'arcade', couple: '*', masque: true }); await deposer(t, 1, { ...A, gestes: 'F' + A.gestes }); expect((await lignes(t)).every(l => l.masque)).toBe(true);
+});
+test('un score faux ne bloque pas le vrai vol', async () => { const t = await prets(); await deposer(t, 2, { ...A, gestes: 'F' + A.gestes, points: A.points + 1 }); expect((await etat(t, 1, await deposer(t, 1, A))).etat).toBe('accepte'); });

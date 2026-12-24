@@ -24,7 +24,8 @@ export const choix = () => { const c = memoire.lire('choix', null); return c ===
 const retenir = (cle, pseudo) => { memoire.ecrire('joueur', { cle, pseudo }); if (pseudo) memoire.ecrire('choix', 'oui'); };
 const oublierReponses = () => { memoire.ecrire('reperes', {}); memoire.ecrire('reponses', {}); };
 function repartir(c) { memoire.ecrire('joueur', {}); memoire.ecrire('choix', c); memoire.ecrire('suivis', []); viderAttente(); oublierReponses(); }
-export const refuserPseudo = () => repartir('non');
+/** La clé d'un essai sans réponse est gardée : le serveur a peut-être créé ce pseudo. */
+export function refuserPseudo() { const { cle } = lireJoueur(); repartir('non'); if (cle) retenir(cle, null); }
 /** Crée le joueur ou change son pseudo. La clé est gardée avant l'appel : si la réponse se perd, le prochain essai retrouve le même joueur. */
 export async function nommer(pseudo) {
   let { cle, pseudo: ancien } = lireJoueur(); if (!cle) { cle = Array.from(crypto.getRandomValues(new Uint8Array(20)), o => LETTRES[o % 32]).join(''); retenir(cle, null); }

@@ -9,8 +9,8 @@ export default defineSchema({
   // points et metres : ce que le serveur a calculé ; declare : ce que le téléphone annonçait
   vols: defineTable({
     joueur: v.id('joueurs'), regles: v.number(), mode, couple: v.string(), graine: v.number(), empreinte: v.string(), faitLe: v.number(), recu: v.number(),
-    declare: v.object({ points: v.number(), metres: v.number() }), etat, motif: v.optional(v.string()), points: v.optional(v.number()), metres: v.optional(v.number()), essais: v.number(),
-  }).index('par_joueur', ['joueur', 'recu']).index('par_empreinte', ['empreinte']).index('par_etat', ['etat', 'recu']),
+    declare: v.object({ points: v.number(), metres: v.number() }), etat, motif: v.optional(v.string()), points: v.optional(v.number()), metres: v.optional(v.number()), essais: v.number(), trace: v.optional(v.string()), // trace : le vol refait, une fois accepté
+  }).index('par_joueur', ['joueur', 'recu']).index('par_empreinte', ['empreinte']).index('par_etat', ['etat', 'recu']).index('par_trace', ['trace']),
   // à part : jusqu'à 200 Ko, lus seulement pour refaire le vol ; garde : le vol porte un record
   gestes: defineTable({ vol: v.id('vols'), texte: v.string(), garde: v.boolean() })
     .index('par_vol', ['vol']).index('par_garde', ['garde']),

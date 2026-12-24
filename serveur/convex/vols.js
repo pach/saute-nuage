@@ -38,10 +38,11 @@ export const porteRecord = async (ctx, vol) => (await ctx.db.query('meilleurs').
 const LIGNES = { arcade: [['jour', 'points'], ['semaine', 'points'], ['toujours', 'points'], ['toujours', 'distance']], balade: [['jour', 'distance'], ['semaine', 'distance'], ['toujours', 'distance']] };
 /** Range le résultat du serveur. Sans effet si le vol est déjà conclu ou le joueur effacé. */
 export const conclure = internalMutation({
-  args: { vol: v.id('vols'), motif: v.optional(v.string()), points: v.number(), metres: v.number() }, returns: v.null(),
-  handler: async (ctx, { vol, motif, points, metres }) => {
+  args: { vol: v.id('vols'), motif: v.optional(v.string()), points: v.number(), metres: v.number(), trace: v.optional(v.string()) }, returns: v.null(),
+  handler: async (ctx, { vol, motif, points, metres, trace }) => {
     const q = await ctx.db.get(vol), j = q && await ctx.db.get(q.joueur); if (q?.etat !== 'verification' || !j) return null;
-    if (motif) { await ctx.db.patch(vol, { etat: 'refuse', motif }); return null; } await ctx.db.patch(vol, { etat: 'accepte', points, metres });
+    if (!motif && trace && (await ctx.db.query('vols').withIndex('par_trace', i => i.eq('trace', trace)).take(2)).some(o => o._id !== vol)) motif = 'copie'; // même vol, gestes écrits autrement
+    if (motif) { await ctx.db.patch(vol, { etat: 'refuse', motif }); return null; } await ctx.db.patch(vol, { etat: 'accepte', points, metres, trace });
     const battus = new Set(); for (const [quand, mesure] of LIGNES[q.mode]) {
       const valeur = mesure === 'points' ? points : metres, periode = periodeDe(quand, q.faitLe); if (!valeur || (quand !== 'toujours' && q.recu - q.faitLe > 48 * HEURE)) continue;
       for (const couple of [q.couple, '*']) {
