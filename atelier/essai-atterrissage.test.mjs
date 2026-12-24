@@ -1,0 +1,43 @@
+// Essai des fins de vol. Lancer : node --test atelier/essai-atterrissage.test.mjs
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { creerVol } from '../public/jeu/vol.js';
+const ix = JSON.parse(readFileSync(new URL('../public/img/index.json', import.meta.url)));
+/** Fait toucher le sol à l'abscisse x en un pas ; haut : hauteur au-dessus du sol. */
+function toucher(x, plus = {}, frein = 2, mode = 'arcade', haut = -.1) {
+  const j = creerVol(ix, mode, 4, () => {}), { v, monde, cmd } = j;
+  for (let i = -1; i < 7; i++) Object.assign(monde.troncon(i), { plumes: [], ballons: [] });
+  cmd.frein = frein;
+  Object.assign(v, { ph: 'vol', x, h: monde.sol(x) + haut, v: 20, vs: 3, vsb: 3, b: .65, deb: 1, tl: 10, reel: 60, temps: 10, tfrein: 60, pts: 1200, max: x }, plus);
+  j.pas(1 / 60, 60); return j;
+}
+const CAS = { // arguments, réussi, titre, bonus, lieu
+  'en pleine cible': [[1365], true, 'En plein dans la cible !', .5, ''],
+  'sur la cible': [[1390], true, 'Sur la cible', .25, ''],
+  'terrain': [[1230], true, 'Bien posé', .1, ''],
+  'terrain, arrondi': [[1230, {}, 3], true, 'Bien posé', .2, ''],
+  'sommet': [[1676], true, 'Posé au sommet', .3, ''],
+  'champ': [[400], true, 'Hors terrain', 0, ''],
+  'prairie': [[60], true, 'Hors terrain', 0, ''],
+  'montagne': [[-800], true, 'Hors terrain', 0, ''],
+  'hors terrain, arrondi': [[60, {}, 3], true, 'Hors terrain', 0, ''],
+  'pente': [[1620], false, 'Contre la pente', -.25, 'sol'],
+  'village': [[1000], false, 'Terrain impossible', -.25, 'sol'],
+  'trop vite': [[60, { v: 80 }], false, 'Trop vite', -.25, 'sol'],
+  'trop dur': [[60, { vs: 30, vsb: 30, tfrein: 0 }], false, 'Trop dur', -.25, 'sol'],
+  'forêt': [[750, {}, 2, 'arcade', 10], false, 'Dans les arbres', -.25, 'arbres'],
+  'câbles': [[4050, {}, 2, 'arcade', 78], false, 'Dans les câbles', -.25, 'cables'],
+  'lac': [[4550], false, 'À l’eau !', -.25, 'eau'],
+  'orage': [[400, { temps: 80, orage: 390 }, 2, 'arcade', 100], false, 'Avalé par l’orage', -1, 'orage'],
+};
+for (const [nom, [args, ok, titre, bonus, lieu]] of Object.entries(CAS)) test(nom, () => {
+  const f = toucher(...args).v.fin;
+  assert.deepEqual([f.ok, f.titre, f.lieu, f.valide], [ok, titre, lieu, ok]);
+  assert.ok(Math.abs(f.bonus - bonus) < 1e-9, `bonus ${f.bonus}`);
+  assert.equal(f.total, Math.round((f.distance + f.pts) * Math.max(0, 1 + bonus)));
+});
+test('le secours évite la pénalité', () => { const { v } = toucher(60, { v: 80, secours: 1 }); assert.equal(v.fin, null); assert.equal(v.ph, 'vol'); assert.equal(v.secours, 0); });
+test('un vol au treuil ne valide pas la distance', () => {
+  const j = toucher(60, { v: 80 }, 2, 'balade'); j.treuiller(); assert.equal(j.v.fin, null); assert.equal(j.v.remorque, true);
+  Object.assign(j.v, { ph: 'vol', x: 400, h: j.monde.sol(400) - .1, v: 20, vs: 3, vsb: 3, deb: 1, tl: 10, tfrein: j.v.reel, sortie: undefined }); j.cmd.frein = 2; j.pas(1 / 60, 61);
+  assert.equal(j.v.fin.ok, true); assert.equal(j.v.fin.valide, false);
+});
