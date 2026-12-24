@@ -16,9 +16,10 @@ export function vignette(e, k, z = .5) { const q = objets[k]; Object.assign(e.st
 export const reglages = { son: true, vib: true, mains: 'droite', qualite: 'auto', fps: false, ...memoire.lire('reglages', {}) };
 export const garder = () => memoire.ecrire('reglages', reglages);
 export const records = () => memoire.lire('records', { arcade: { total: 0, km: 0 }, balade: { temps: 0, km: 0 } });
+/** La distance ne compte qu'après un posé réussi (fin.valide) ; le score d'Arcade survit à un crash. */
 export function noterRecord(mode, fin) {
   const r = records(), q = r[mode]; let neuf = false;
-  if (mode === 'arcade') { neuf = fin.total > q.total; q.total = Math.max(q.total, fin.total); q.km = Math.max(q.km, fin.km); } else { neuf = fin.km > q.km + .01; q.km = Math.max(q.km, fin.km); q.temps = Math.max(q.temps, fin.temps); }
+  if (mode === 'arcade') { neuf = fin.total > q.total; q.total = Math.max(q.total, fin.total); if (fin.valide) q.km = Math.max(q.km, fin.km); } else if (fin.valide) { neuf = fin.km > q.km + .01; q.km = Math.max(q.km, fin.km); q.temps = Math.max(q.temps, fin.temps); }
   memoire.ecrire('records', r); return neuf;
 }
 export function montrerRecords() { const r = records(); poser($('rec-arcade'), r.arcade.total ? `Record ${r.arcade.total} points, ${nb(r.arcade.km)} km` : 'File devant l’orage, enchaîne les figures'); poser($('rec-balade'), r.balade.km ? `Plus long vol ${temps(r.balade.temps)}, ${nb(r.balade.km)} km` : 'Sans orage ni score, le temps de voler'); }
@@ -44,9 +45,10 @@ export function cran(n) { const j = $('jauge'); if (j.dataset.cran === String(n)
 let tour = 0; const lot = [];
 export function annonce(txt, sorte = '') { const z = $('annonces'); let e = lot[tour]; if (!e) { e = lot[tour] = document.createElement('p'); z.append(e); } tour = (tour + 1) % 3; if (sorte.includes('longue')) for (const q of lot) if (q) q.className = ''; e.className = ''; e.textContent = txt; void e.offsetWidth; e.className = 'vive ' + sorte; }
 
+export const libelleAtterrissage = f => f.lieu === 'orage' ? 'vol perdu' : f.lieu ? `crash, −${Math.round(-f.bonus * 100)} %` : f.bonus ? `+${Math.round(f.bonus * 100)} %` : 'hors terrain';
 export function fin(jeu, neuf) {
   const f = jeu.v.fin, arcade = jeu.v.mode === 'arcade'; poser($('fin-titre'), f.titre); $('fin-titre').className = f.ok ? 'bien' : 'mal'; poser($('fin-txt'), f.txt);
-  poser($('fin-total'), arcade ? f.total + ' points' : nb(f.km, 2) + ' km'); const l = arcade ? [['Distance', `${nb(f.km, 2)} km`, f.distance], ['Figures et plumes', `${f.figures} et ${f.plumes}`, Math.round(f.pts)], ['Atterrissage', f.bonus < 0 ? 'vol perdu' : f.bonus ? `+${Math.round(f.bonus * 100)} %` : 'sans bonus', f.total - f.distance - Math.round(f.pts)]] : [['Temps de vol', temps(f.temps), ''], ['Plumes', String(f.plumes), ''], ['Figures', String(f.figures), '']];
+  poser($('fin-total'), arcade ? f.total + ' points' : nb(f.km, 2) + ' km'); const l = arcade ? [['Distance', `${nb(f.km, 2)} km${f.valide ? '' : ', non validée'}`, f.distance], ['Figures et plumes', `${f.figures} et ${f.plumes}`, Math.round(f.pts)], ['Atterrissage', libelleAtterrissage(f), f.total - f.distance - Math.round(f.pts)]] : [['Temps de vol', temps(f.temps), ''], ['Plumes', String(f.plumes), ''], ['Figures', String(f.figures), ''], ...(f.valide ? [] : [['Record', f.ok ? 'vol au treuil, non compté' : 'distance non validée', '']])];
   $('fin-lignes').replaceChildren(...l.map(q => { const tr = document.createElement('tr'); q.forEach((t, i) => { const c = document.createElement(i ? 'td' : 'th'); c.textContent = typeof t === 'number' ? (t < 0 ? '−' : '+') + Math.abs(t) : t; tr.append(c); }); return tr; }));
   poser($('fin-bourse').lastChild, f.plumes ? `+${f.plumes}, ${plumes()} au hangar` : `${plumes()} au hangar`); voir($('fin-record'), neuf); poser($('rejouer'), arcade ? 'Rejouer' : 'Redécoller au treuil'); ecran('fin');
 }
