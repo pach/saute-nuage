@@ -10,11 +10,12 @@ import * as ui from './interface.js';
 import * as hangar from './hangar.js';
 import * as comptoir from './comptoir.js';
 import * as carnet from './carnet.js';
-import { noterVol } from './scores.js';
+import { noterVol, meilleureDistance } from './scores.js';
+import { grouper, franchis, phrase } from './fanions.js';
 const VERSION = 'dev'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
-let ix, R, scene, jeu, horloge, vol, etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
+let ix, R, scene, jeu, horloge, vol, fanions = [], etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
 // ---- chargement
 const leger = () => reglages.qualite === 'basse' || (reglages.qualite === 'auto' && (navigator.deviceMemory || 4) <= 2) || R.maxTexture < 4096;
 const avance = (k, txt) => { $('crete').style.strokeDashoffset = 100 - k * 100; $('attente').setAttribute('aria-valuenow', Math.round(k * 100)); if (txt) $('quoi').textContent = txt; };
@@ -32,7 +33,7 @@ async function monter() {
   };
   const file = noms.slice(); await Promise.all([1, 2, 3].map(async () => { while (file.length) await poser(file.shift()); })); // trois à la fois : la mémoire des petits téléphones reste sage
   const s = creerScene(R, { im, objets: ix.objets }); avance(.82, 'Je déplie la voile'); garderobe = {}; await habiller(hangar.porte(), s).catch(() => habiller(hangar.BASE, s)); // sans réseau, la voile de base est toujours là
-  scene = s; taille(); if (jeu) scene.caler(jeu.v, etat === 'accueil'); // en pause, le zoom du vol ne bouge pas : il compte dans la simulation
+  scene = s; taille(); if (jeu) { scene.caler(jeu.v, etat === 'accueil'); scene.poserFanions(fanions); } // en pause, le zoom du vol ne bouge pas : il compte dans la simulation
 }
 
 // ---- tenue : seuls la voile et le pilote portés sont en mémoire
@@ -73,12 +74,14 @@ const DIT = {
   decroche: () => son.vibrer([60, 40, 120]), ferme: () => son.vibrer([40, 30, 40, 30, 120]), fin: f => { son.taire(); son.vibrer(f.ok ? 40 : [80, 60, 160]); if (f.ok) son.note([523, 659, 784, 1047], .35, .08); },
 };
 const dire = (k, d) => DIT[k]?.(d);
+const saluer = f => { ui.annonce(phrase(f), 'bon'); son.note([659, 784, 988], .25, .08); son.vibrer(30); }; // fanion dépassé : aucun point, et le record ne se gagne qu'au posé
 
 // ---- écrans
 function accueil() { encaisser(); comptoir.compter(); etat = 'accueil'; son.taire(); relacher(); jeu = creerVol(ix, 'balade', 4, () => {}); Object.assign(jeu.v, { ph: 'vol', x: 500, h: 230, v: 40, deb: 0, gonf: 1 }); scene.caler(jeu.v, true); ui.montrerRecords(); ui.ecran('accueil'); }
 function lancer(m) {
   encaisser(); mode = m; son.ouvrir(); pleinEcran(); const graine = 1 + Math.floor(Math.random() * 9999), p = hangar.porte();
   jeu = Object.assign(creerVol(ix, m, graine, dire, hangar.reglage(p)), { graine, couple: coupleDe(p) }); horloge = creerHorloge(jeu); vol = { ...jeu, v: horloge.vue }; // vol : ce que la scène dessine
+  fanions = grouper([[jeu.couple, false], ['*', true]].map(([c, toutes]) => ({ sorte: 'moi', pseudo: 'Moi', metres: meilleureDistance(m, c)?.metres ?? 0, toutes }))); scene.poserFanions(fanions); // ils ne bougent plus jusqu'au prochain vol
   scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille();
 }
 function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; encaisser(); son.taire(); relacher(); ui.ecran('pause'); }
@@ -115,7 +118,7 @@ const peindre = o => { const menu = etat === 'accueil'; scene.dessiner(menu ? je
 function boucle(ms) {
   requestAnimationFrame(boucle); const reel = ms - avant; avant = ms; if (etat === 'charge' || !scene) return; const t0 = performance.now(), dt = Math.min(.1, reel / 1000);
   if (etat === 'accueil') for (let reste = dt; reste > 0; reste -= 1 / 45) flotter(Math.min(reste, 1 / 45));
-  if (etat === 'jeu') { horloge.avancer(dt); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
+  if (etat === 'jeu') { const loin = jeu.v.max; horloge.avancer(dt); if (!jeu.v.remorque) franchis(fanions, loin, jeu.v.max).forEach(saluer); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   peindre();
   if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); } }

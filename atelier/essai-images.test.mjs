@@ -5,3 +5,4 @@ test('le relief n’a pas bougé', () => { const avant = JSON.parse(execFileSync
 const V = ['k0', 'k1', 'k2', 'ks0', 'ka0', 'kc0', 'ke0'];
 for (const k in ix.voiles) test('voile ' + k, () => { const v = lire('voile-' + k); for (const p of V) assert.ok(v[p], p); });
 for (const k in ix.pilotes) test('pilote ' + k, () => { const v = lire('pilote-' + k); for (const p of [...V, 'ks1', 'ke1']) assert.ok(v[p], p); });
+test('fanions', () => { for (const k of ['moi', 'club', 'tous']) for (const r of ['', '-raye']) assert.ok(ix.objets['fanion-' + k + r], k + r); });

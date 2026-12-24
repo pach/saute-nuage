@@ -14,6 +14,12 @@ const IC={ bulle(){ [-4,0,4].forEach((x,i)=>{ T2([[x,5-i%2*2],[x+1.5,1],[x-1,-2]
  eclaircie(){ solid(oval(0,0,4.4,4.4),{fill:'#ffc63e',edge:'#b87418',w:1}); for(let i=0;i<8;i++){ const a=i*Math.PI/4; T2([[Math.cos(a)*6.2,Math.sin(a)*6.2],[Math.cos(a)*8.8,Math.sin(a)*8.8]],1.4,'#d8901c'); } },
  or(){ c.scale(.62,.62); plume('#ffc63e','#b87418'); } };
 const COULB={bulle:['#ffab5e','#c2561c'],vent:['#8fd0ee','#2f78a8'],secours:['#ff8d78','#a83638'],aimant:['#c9b6ee','#6a4fa8'],eclaircie:['#ffe27a','#c98f1c'],or:['#a6dfb0','#3d8a55']};
+// fanions des records : origine au pied du mât, tissu qui flotte vers la droite ; rayé pour « toutes ailes »
+const FANIONS={moi:['#2fd3c3','#0f6a72'],club:['#ffc63e','#b87418'],tous:['#ef5a34','#94222c']};
+function fanion([col,sh],raye){ const N=5,L=26,mi=u=>-43.5+2.6*Math.sin(u*5.4)*(.35+.65*u),d=u=>9.2-4.4*u,bord=(u,s)=>[.6+L*u,mi(u)+s*d(u)];
+  const bande=(a,b,f,o)=>{ const n=6,h=[],k=[]; for(let i=0;i<=n;i++){ const u=a+(b-a)*i/n; h.push(bord(u,-1)); k.unshift(bord(u,1)); } if(b===1) h.push([.6+L*.84,mi(1)]); solid([...h,...k],{fill:f,shade:o,edge:INK,w:1,gap:2.2,len:7,al:.42,sh:[-2,-3]}); };
+  if(raye) for(let i=0;i<N;i++) bande(i/N,(i+1)/N,i%2?'#fffaf0':col,i%2?'#b3a6bb':sh); else bande(0,1,col,sh);
+  line([[0,0],[.2,-28],[0,-54]],INK,2.6,1,.15); solid(oval(0,-54.6,1.9,1.9),{fill:'#fffaf0',edge:INK,w:.9}); }
 function lisse(w,h,f){ const e=canvas(w,h),x=e.getContext('2d'); f(x,w,h); return {e,w:w/2,h:h/2,ox:w/4,oy:h/4}; }
 function objets(){ const o={}, m=(k,w,h,fn,s=2)=>{ seed(k.length*37+k.charCodeAt(0)); o[k]=sprite(w,h,s,w/2,h/2,fn,.4); };
   m('plume',34,34,()=>plume('#fffaf0','#9fb0cf')); m('plume-or',34,34,()=>plume('#ffc63e','#b87418'));
@@ -24,6 +30,7 @@ function objets(){ const o={}, m=(k,w,h,fn,s=2)=>{ seed(k.length*37+k.charCodeAt
   m('treuil',60,40,()=>{ solid(poly([[-22,12],[-22,-4],[18,-4],[22,12]],3),{fill:'#e8a13c',shade:'#96561c',edge:INK,w:1.2}); solid(oval(-2,-6,11,11),{fill:'#cfd6e2',shade:'#66708a',edge:INK,w:1.2}); solid(oval(-2,-6,4,4),{fill:'#7d86a0',edge:INK,w:1}); [-14,14].forEach(x=>solid(oval(x,13,5,5),{fill:'#4b5468',edge:INK,w:1})); });
   m('manche',44,18,()=>{ const sk=[[-19,6.6],[-10,5.8],[-1,5],[8,4.2],[17,3.3]]; for(let i=0;i<4;i++){ const [a,q]=sk[i],[d,f]=sk[i+1]; solid(poly([[a,-q],[d,-f],[d,f],[a,q]],2),{fill:i%2?'#fffaf0':'#ef5a34',shade:i%2?'#b3a6bb':'#94222c',edge:'#5b2a30',w:.8,gap:2,len:5,al:.4,sh:[0,-2]}); } });
   m('feuille',16,12,()=>solid(smooth([[-6,2],[-1,-4],[6,-3],[2,3]],1,1),{fill:'#d9b24a',edge:'#7a5a2a',w:.8}));
+  for(const k in FANIONS)for(const r of ['','-raye']){ seed(500+k.length); o['fanion-'+k+r]=sprite(34,60,2.4,4,58,()=>fanion(FANIONS[k],r),.4); }
   o.cu=cumulus(); o.wi=wisps(); E=ENVS.orage; o.cb=cb(); E=ENVS.midi; D=0;
   // formes blanches, colorées par la carte graphique
   o.trait=lisse(64,16,(x,w,h)=>{ const g=x.createLinearGradient(0,0,w,0); g.addColorStop(0,'rgba(255,255,255,0)'); g.addColorStop(.35,'#fff'); g.addColorStop(1,'#fff'); x.strokeStyle=g; x.lineCap='round'; x.lineWidth=9; x.beginPath(); x.moveTo(6,8); x.lineTo(w-6,8); x.stroke(); });

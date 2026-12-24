@@ -4,9 +4,9 @@ import { creerScene } from '../public/jeu/scene.js'; import { creerVol } from '.
 const lire = n => JSON.parse(readFileSync(new URL(`../public/img/${n}.json`, import.meta.url))), ix = lire('index');
 const im = new Proxy({}, { get: (_, nom) => ({ nom, w: 100, h: 100, ox: 0, oy: 0 }) });
 function scene() {
-  const vus = [], fini = (...n) => assert.ok(n.every(Number.isFinite), 'position illisible'), R = { debut() {}, fin() {}, img: (t, a, b, c, d, x, y, w, h) => { fini(x, y, w, h); vus.push(t.nom); }, trait: (t, a, b, c, d, x, y, X, Y) => fini(x, y, X, Y) };
+  const vus = [], imgs = [], libres = [], fini = (...n) => assert.ok(n.every(Number.isFinite), 'position illisible'), R = { debut() {}, fin() {}, img: (t, a, b, c, d, x, y, w, h) => { fini(x, y, w, h); vus.push(t.nom); imgs.push({ nom: t.nom, a, b, x, y, w, h }); }, texture: (e, w, h) => ({ nom: 'textes', w, h }), liberer: t => libres.push(t), trait: (t, a, b, c, d, x, y, X, Y) => fini(x, y, X, Y) };
   const s = creerScene(new Proxy(R, { get: (o, k) => o[k] ?? (() => {}) }), { im, objets: ix.objets }), n = k => ({ vues: lire(k), planches: Array.from({ length: 4 }, () => ({ nom: 'pilote' })) });
-  s.habiller([n('voile-duvet'), n('pilote-classique-assise')]); return { s, vus };
+  s.habiller([n('voile-duvet'), n('pilote-classique-assise')]); return { s, vus, imgs, libres };
 }
 const vol = (mode = 'arcade') => { const j = creerVol(ix, mode, 4, () => {}); for (let i = -1; i < 7; i++) j.monde.troncon(i).ballons = []; return j; };
 /** Dessine deux secondes, et vérifie que le pilote est là à chaque image. */
@@ -26,3 +26,15 @@ test('hors menu, la caméra lit le zoom du vol sans le changer', () => {
   const { s } = scene(), j = vol(); Object.assign(j.v, { ph: 'vol', x: 400, h: 400, zoom: 1.1 }); s.caler(j.v); s.camera(j.v, j.monde, 1 / 30); assert.equal(j.v.zoom, 1.1); assert.equal(s.cam.z, 1.1);
   s.caler(j.v, true); assert.equal(j.v.zoom, .7); s.camera(j.v, j.monde, 1 / 30, true); assert.ok(j.v.zoom < .7);
 });
+/** Faux canvas pour l'écriture des textes ; retient ce qui est écrit et ce qui est libéré. */
+const ecrits = [], x2d = new Proxy({}, { get: (o, k) => k === 'measureText' ? t => ({ width: t.length * 18 }) : k === 'fillText' ? t => ecrits.push(t) : o[k] ?? (() => {}), set: (o, k, v) => { o[k] = v; return true; } });
+globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => x2d }) };
+const F = (x, plus) => ({ x, metres: x * 2.5, sorte: 'moi', raye: false, nom: 'Moi', distance: '1,0 km', ...plus });
+test('fanions : plantés au sol, textes écrits une seule fois, rien à l’accueil', () => {
+  const { s, imgs } = scene(), j = vol(), noms = () => imgs.filter(q => q.nom === 'textes'), O = ix.objets['fanion-moi']; Object.assign(j.v, { ph: 'vol', x: 400, h: j.monde.sol(400) + 60, v: 40, gonf: 1 });
+  ecrits.length = 0; s.poserFanions([F(420), F(450, { raye: true, nom: 'Toi' }), F(90000)]); s.caler(j.v); s.camera(j.v, j.monde, 1 / 60); imgs.length = 0; for (let i = 0; i < 5; i++) s.dessiner(j, i / 60, {});
+  assert.deepEqual(ecrits, ['Moi', '1,0 km', 'Toi', '1,0 km', 'Moi', '1,0 km']); assert.equal(noms().length, 10, 'deux textes visibles par image');
+  const m = imgs.find(q => q.a === O[0] && q.b === O[1]), [X, Y] = s.ecran(420, j.monde.sol(420)); assert.ok(m, 'mât absent'); assert.ok(Math.abs(m.x + O[4] * m.w / O[6] - X) < .1); assert.ok(Math.abs(m.y + O[5] * m.h / O[7] - Y) < 6);
+  imgs.length = 0; s.dessiner(j, 0, { menu: true }); assert.equal(noms().length, 0);
+});
+test('fanions : la texture d’avant est libérée', () => { const { s, libres } = scene(); s.poserFanions([F(400)]); assert.equal(libres.length, 0); s.poserFanions([F(500)]); assert.equal(libres.length, 1); s.poserFanions([]); assert.equal(libres.length, 2); s.poserFanions([]); assert.equal(libres.length, 2); });

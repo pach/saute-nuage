@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Essai des fanions</title><body style="margin:0;background:#fffaf0"><script src="moteur.js"></script><script src="titres.js"></script><script src="fabriquer.js"></script><script>
+// planche de contrôle des fanions : près, à mi-hauteur et de loin, avec des exemples de texte (même écriture que poserFanions dans scene.js)
+const L=1300,HAUTS=[250,185,130],e=canvas(L*2,HAUTS.reduce((a,b)=>a+b)*2),x=e.getContext('2d'); x.scale(2,2); document.body.append(e); e.style.width='100%'; E=ENVS.midi; D=0;
+const ciel=skyArt(900,360).e,pre=sprite(CL,290,2.4,0,150,()=>{ LAND_SEED(); land(['prairie','prairie','champ','prairie','champ'],CL,0,0,0); });
+const ecrire=(txt,X,Y,k)=>{ x.save(); x.translate(X,Y); x.scale(k/2,k/2); x.textAlign='center'; x.lineJoin='round'; txt.forEach((t,i)=>{ let p=i?28:34; do x.font=`700 ${p}px "Gill Sans","Avenir Next","Trebuchet MS",Roboto,sans-serif`; while(x.measureText(t).width>238&&--p>12); x.strokeStyle='#fffaf0'; x.lineWidth=8; x.strokeText(t,0,i*33-40); x.fillStyle=INK; x.fillText(t,0,i*33-40); }); x.restore(); };
+const F=[['fanion-moi',['Moi','3,1 km']],['fanion-moi-raye',['Moi','6,0 km']],['fanion-club',['Léa · club','6,4 km']],['fanion-club-raye',['Léa · club, Moi','8,3 km']],['fanion-tous',['Thermix · tous','14,2 km']],['fanion-tous-raye',['Barberousse · club · tous','15,9 km']]],o=objets(); let y=0;
+[1.9,1,.52].forEach((z,i)=>{ const H=HAUTS[i],sol=y+H-34; x.save(); x.beginPath(); x.rect(0,y,L,H); x.clip(); x.drawImage(ciel,0,y,L,H*1.6); for(let X=0;X<L;X+=pre.w*z) x.drawImage(pre.e,X,sol-150*z,pre.w*z,pre.h*z);
+  F.forEach(([k,t],n)=>{ const q=o[k],X=110+n*212,g=.7*z+.3; x.drawImage(q.e,X-q.ox*g,sol-q.oy*g+3*z,q.w*g,q.h*g); ecrire(t,X+11*g,sol+3*z-59*g,.3*z+.6); }); ecrire(['vue ×'+String(z).replace('.',',')],44,y+38,.7); x.restore(); y+=H; });
+window.TERMINE=true;</script></body>
