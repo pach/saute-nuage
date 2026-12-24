@@ -21,7 +21,12 @@ export const vueDe = (vues, k) => vues[k] || vues[k.slice(0, -1) + '0'] || vues.
 
 /** Hauteur du câble du haut au-dessus du sol, dans un tronçon « câbles » (0 à 300) : même courbe que le dessin de l’atelier. */
 export const hauteurCable = mx => { const u = clamp((mx - 48) / 204, 0, 1); return 87 - 80 * u * (1 - u); };
-const CIME = 3.15; // de l’accroche du pilote à l’aile entortillée, en S
+const CIME = 3.15, FEUILLAGE = 39; // de l’accroche du pilote au haut de l’aile, en S ; hauteur des branches qui la retiennent
+/** Après un choc dans les arbres ou les câbles, le pilote (y à l’écran) glisse jusqu’à ce que l’aile soit accrochée ; jamais vers le haut, jamais sous terre. */
+export function suspendre(lieu, y, { sol, z, S, mx, t }) {
+  if (lieu !== 'arbres' && lieu !== 'cables') return y; const h = lieu === 'cables' ? hauteurCable(mx) : FEUILLAGE;
+  return lerp(y, Math.max(y, Math.min(sol - h * z + CIME * S, sol - 1.3 * S)), st01(0, .35, t));
+}
 
 export function creerScene(R, art) {
   const { im, objets: O } = art, cam = { x: -520, z: 1.9, dir: 1 }; let W = 780, base = 0, tenue = []; const o1 = art.im.objets;
@@ -69,7 +74,7 @@ export function creerScene(R, art) {
     const air = () => { for (const q of vis) colonne(q, m, t, detail > 1 ? 7 : 4); for (const q of vis) { const X = sx(m.derive(q, q.plafond, t)), y = sy(q.plafond + 12), gros = .8 + .4 * q.vigueur; if (y < -30) continue; if (q.etat === 'meurt' && q.k < .5) obj('wi', X, y - 20, .7 * z + .3, .5 + q.k); else obj('cu', X, y, (.35 + .65 * q.k) * (.75 * z + .42) * gros); const an = t * 1.1 + q.ph, hb = 210 + 60 * Math.sin(t * .13 + q.ph); if (detail && q.k > .5) { const c = Math.cos(an); obj('buse' + (Math.abs(Math.sin(an)) > .7 ? 0 : c > 0 ? 1 : 2), sx(m.derive(q, hb, t)) + Math.sin(an) * q.r * z, sy(hb) + c * 5 * z, .5 * z + .22, 1, undefined, c < 0); } } };
     // plumes et ballons
     if (!menu) for (let i = Math.floor((cam.x - g) / m.CL); i <= i1; i++) { const o = m.troncon(i); for (const p of o.plumes) { if (p.pris) continue; const X = sx(p.x), Y = sy(p.h); if (X > -20 && X < W + 20 && Y > -20 && Y < HT + 20) obj(p.or ? 'plume-or' : 'plume', X, Y + Math.sin(t * 3 + p.x) * 2, echellePlume(z)); } for (const b of o.ballons) { if (b.pris) continue; const X = sx(b.x), Y = sy(b.h) + Math.sin(t * 1.6 + b.ph) * 4; if (X > -40 && X < W + 40 && Y > -50 && Y < HT + 50) obj('b-' + b.sorte, X, Y, echelleBallon(z)); } }
-    const px = sx(v.x), vol = v.ph === 'vol'; let py = sy(v.h) - pied; if (v.ph === 'crash' && v.fin.lieu === 'cables') py = lerp(py, sy(m.sol(v.x) + hauteurCable(mod(v.x, 300))) + CIME * S, st01(0, .35, v.tl)); // l’aile glisse jusqu’au câble
+    const px = sx(v.x), vol = v.ph === 'vol', py = v.ph === 'crash' ? suspendre(v.fin.lieu, sy(v.h) - pied, { sol: sy(m.sol(v.x)), z, S, mx: mod(v.x, 300), t: v.tl }) : sy(v.h) - pied;
     if (vol || v.ph === 'treuil') { const gs = sy(m.sol(v.x)); obj('ombre', px, gs + 5 * z, .62 * z + .25, .24, [30, 45, 45]); }
     if (vol && !menu && a < 170 && Math.abs(v.om) < .5 && v.vs > 2) { const s = Math.cos(v.th) >= 0 ? 1 : -1; let x = v.x, y = v.h; for (let i = 0; i < 90 && y > m.sol(x); i++) { x += (s * v.v + m.vent * 10) * .16; y -= v.vs * .16; } obj('fleche', sx(x), sy(m.sol(x)) - 12, .8); }
     if (v.ph === 'treuil' && v.hisse) { const X = sx(v.hisse.x), Y = sy(m.sol(v.hisse.x)); obj('treuil', X, Y - 8 * z, .55 * z + .2); let ax = px, ay = py + S * .3; for (let i = 1; i <= 8; i++) { const u = i / 8, x = lerp(px, X, u), y = lerp(py + S * .3, Y - 10, u) + Math.sin(u * PI) * 14; trait('fil', ax, ay, x, y, 2.6, .85, [51, 65, 92]); ax = x; ay = y; } }

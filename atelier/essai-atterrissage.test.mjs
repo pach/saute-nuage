@@ -27,6 +27,8 @@ const CAS = { // arguments, réussi, titre, bonus, lieu
   'forêt': [[750, {}, 2, 'arcade', 10], false, 'Dans les arbres', -.25, 'arbres'],
   'câbles': [[4050, {}, 2, 'arcade', 78], false, 'Dans les câbles', -.25, 'cables'],
   'lac': [[4550], false, 'À l’eau !', -.25, 'eau'],
+  'berge du lac': [[4508], false, 'Terrain impossible', -.25, 'sol'],
+  'autre berge': [[4790], false, 'Terrain impossible', -.25, 'sol'],
   'orage': [[400, { temps: 80, orage: 390 }, 2, 'arcade', 100], false, 'Avalé par l’orage', -1, 'orage'],
 };
 for (const [nom, [args, ok, titre, bonus, lieu]] of Object.entries(CAS)) test(nom, () => {
@@ -41,3 +43,8 @@ test('un vol au treuil ne valide pas la distance', () => {
   Object.assign(j.v, { ph: 'vol', x: 400, h: j.monde.sol(400) - .1, v: 20, vs: 3, vsb: 3, deb: 1, tl: 10, tfrein: j.v.reel, sortie: undefined }); j.cmd.frein = 2; j.pas(1 / 60, 61);
   assert.equal(j.v.fin.ok, true); assert.equal(j.v.fin.valide, false);
 });
+test('suspendu : il reste en hauteur, et le décor ne saute pas', () => {
+  const j = toucher(750, {}, 2, 'arcade', 20), { v } = j, h = v.h; j.pas(1 / 60, 61); assert.ok(v.deb > .8, `deb ${v.deb}`);
+  for (let i = 0; i < 90; i++) j.pas(1 / 60, 61); assert.equal(v.h, h); assert.ok(v.deb < .01, `deb ${v.deb}`);
+});
+test('au treuil après les arbres : debout dès le départ', () => { const j = toucher(750, {}, 2, 'balade', 20); for (let i = 0; i < 90; i++) j.pas(1 / 60, 61); j.treuiller(); assert.equal(j.v.deb, 1); });

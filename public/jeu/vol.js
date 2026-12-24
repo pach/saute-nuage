@@ -120,7 +120,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     if (k === 'foret' && v.h < s + 26) return finir(false, 'Dans les arbres', 'Une forêt ne pardonne pas.', CRASH, 'arbres');
     if (k === 'cables' && mx > 40 && mx < 260 && v.h < s + 94 && v.h > s + 62) return finir(false, 'Dans les câbles', 'Passe bien au-dessus, ou franchement dessous.', CRASH, 'cables');
     if (v.h > s) return; v.h = s; if (v.x < 0 && v.x < -300 && v.tl < 3) return; // il glisse encore sur la piste d'envol
-    if (k === 'lac') return finir(false, 'À l’eau !', 'Le lac refroidit l’air, et le pilote.', CRASH, 'eau'); if (!['champ', 'prairie', 'atterro', 'crete', 'montagne'].includes(k)) return finir(false, 'Terrain impossible', 'Pose-toi dans un champ, une prairie ou sur la cible.');
+    if (k === 'lac' && mx > 38 && mx < 262) return finir(false, 'À l’eau !', 'Le lac refroidit l’air, et le pilote.', CRASH, 'eau'); if (!['champ', 'prairie', 'atterro', 'crete', 'montagne'].includes(k)) return finir(false, 'Terrain impossible', 'Pose-toi dans un champ, une prairie ou sur la cible.');
     if ((sol(v.x + 12 * Math.sign(Math.cos(v.th))) - s) / 12 > .55) return finir(false, 'Contre la pente', 'Passe la crête plus haut, ou fais demi-tour avant.');
     const vh = Math.abs(v.v * Math.cos(v.th)); // chaque raté dit sa vraie cause
     const chute = v.dec || v.reel - (v.sortie ?? -9) < 2.5; // l'aile vole encore mal juste après un décrochage
@@ -133,7 +133,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   }
 
   /** Remise en l'air au treuil depuis l'endroit du posé (mode balade). */
-  function treuiller() { const x = Math.max(v.x, -300); Object.assign(v, { ph: 'treuil', remorque: true, tl: 0, fin: null, x, h: sol(x), v: 0, vs: 0, vsb: 0, res: 0, tang: 0, th: Math.round(v.th / (2 * PI)) * 2 * PI, om: 0, bank: 0, b: 0, acc: 0, gonf: 0, dec: false, ferme: 0, cible: null, avale: false, hisse: { x: x + 520, h: sol(x) } }); cmd.frein = 0; cmd.tourne = false; }
+  function treuiller() { const x = Math.max(v.x, -300); Object.assign(v, { ph: 'treuil', remorque: true, tl: 0, fin: null, x, h: sol(x), v: 0, vs: 0, vsb: 0, res: 0, tang: 0, th: Math.round(v.th / (2 * PI)) * 2 * PI, om: 0, bank: 0, b: 0, acc: 0, gonf: 0, dec: false, ferme: 0, cible: null, avale: false, deb: 1, hisse: { x: x + 520, h: sol(x) } }); cmd.frein = 0; cmd.tourne = false; }
 
   function pas(dt, t) {
     let haut = v.h - sol(v.x); if (v.ph === 'vol') { v.temps += dt; v.reel += dt; const s = m.souffler(dt, v.x); if (s != null) dire('brise', s); orage(dt); if (v.ph !== 'vol') return; dt *= lerp(1.06, regle.tempo, st01(15, 90, haut)); } else v.b += (CRANS[cmd.frein].b - v.b) * Math.min(1, dt * 9);
@@ -146,7 +146,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     else if (v.ph === 'treuil') { v.gonf = Math.min(1, v.gonf + dt / 1.2); v.msg = 'Treuil : laisse-toi hisser'; if (v.gonf >= 1) { const k = st01(1.2, 2.4, v.tl); v.v += (40 - v.v) * Math.min(1, dt * 2); v.x += v.v * dt; v.h += 74 * k * dt; v.vs = -74 * k; v.tang += (-.3 * k - v.tang) * Math.min(1, dt * 4); v.deb += ((v.h - sol(v.x) < 40 ? 1 : 0) - v.deb) * Math.min(1, dt * 3); if (v.h - v.hisse.h > HISSE) { v.ph = 'vol'; v.tl = 5; v.vsb = -20; v.v = 58; v.hisse = null; dire('envol'); } } }
     else if (v.ph === 'vol') voler(dt, t);
     else if (v.avale) { v.msg = ''; v.h += 150 * dt; v.x -= 70 * dt; v.th += 5.5 * dt; v.bank = .7; v.tang = .2 * Math.sin(v.tl * 9); v.deb = 0; v.eclair = Math.max(0, v.eclair - dt * 3); }
-    else { v.msg = ''; v.v *= 1 - Math.min(1, dt * 5); v.bank *= 1 - Math.min(1, dt * 5); v.th += (Math.round(v.th / PI) * PI - v.th) * Math.min(1, dt * 6); v.zd *= 1 - Math.min(1, dt * 3); const pendu = v.fin.lieu === 'arbres' || v.fin.lieu === 'cables'; v.deb = pendu ? 0 : 1; if (pendu) return; const s = sol(v.x); if (v.h > s) v.h = Math.max(s, v.h - 60 * dt); } // accroché, il reste là-haut
+    else { v.msg = ''; v.v *= 1 - Math.min(1, dt * 5); v.bank *= 1 - Math.min(1, dt * 5); v.th += (Math.round(v.th / PI) * PI - v.th) * Math.min(1, dt * 6); v.zd *= 1 - Math.min(1, dt * 3); const pendu = v.fin.lieu === 'arbres' || v.fin.lieu === 'cables'; v.deb += ((pendu ? 0 : 1) - v.deb) * Math.min(1, dt * 8); if (pendu) return; const s = sol(v.x); if (v.h > s) v.h = Math.max(s, v.h - 60 * dt); } // accroché, il reste là-haut
   }
   function marcher(dt) { v.x += v.v * dt; v.h = sol(v.x); v.run += v.v * dt * .32; }
   return { v, cmd, monde: m, regle, aile, pas, presser, lacher, treuiller, total: () => distance() + Math.round(v.pts), km };

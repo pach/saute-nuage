@@ -22,7 +22,8 @@ export function noterRecord(mode, fin) {
   if (mode === 'arcade') { neuf = fin.total > q.total; q.total = Math.max(q.total, fin.total); if (fin.valide) q.km = Math.max(q.km, fin.km); } else if (fin.valide) { neuf = fin.km > q.km + .01; q.km = Math.max(q.km, fin.km); q.temps = Math.max(q.temps, fin.temps); }
   memoire.ecrire('records', r); return neuf;
 }
-export function montrerRecords() { const r = records(); poser($('rec-arcade'), r.arcade.total ? `Record ${r.arcade.total} points, ${nb(r.arcade.km)} km` : 'File devant l’orage, enchaîne les figures'); poser($('rec-balade'), r.balade.km ? `Plus long vol ${temps(r.balade.temps)}, ${nb(r.balade.km)} km` : 'Sans orage ni score, le temps de voler'); }
+export const libelleRecord = r => `Record ${r.total} points` + (r.km ? `, ${nb(r.km)} km` : '');
+export function montrerRecords() { const r = records(); poser($('rec-arcade'), r.arcade.total ? libelleRecord(r.arcade) : 'File devant l’orage, enchaîne les figures'); poser($('rec-balade'), r.balade.km ? `Plus long vol ${temps(r.balade.temps)}, ${nb(r.balade.km)} km` : 'Sans orage ni score, le temps de voler'); }
 
 export function preparer(ix, adresse) {
   objets = ix.objets; src = adresse; document.querySelectorAll('[data-objet]').forEach(e => vignette(e, e.dataset.objet, +e.dataset.z || .5));
