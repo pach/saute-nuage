@@ -10,7 +10,9 @@ import * as ui from './interface.js';
 import * as hangar from './hangar.js';
 import * as comptoir from './comptoir.js';
 import * as carnet from './carnet.js';
-import { noterVol, meilleureDistance } from './scores.js';
+import { coder, REGLES } from './rejeu.js';
+import * as enligne from './enligne.js';
+import { noterVol, meilleureDistance, proposer, rejouable } from './scores.js';
 import { grouper, franchis, phrase } from './fanions.js';
 const VERSION = 'dev'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
@@ -76,8 +78,17 @@ const DIT = {
 const dire = (k, d) => DIT[k]?.(d);
 const saluer = f => { ui.annonce(phrase(f), 'bon'); son.note([659, 784, 988], .25, .08); son.vibrer(30); }; // fanion dépassé : aucun point, et le record ne se gagne qu'au posé
 
+// ---- en ligne : jamais pendant un vol, et tout échec est silencieux
+const libre = () => etat === 'accueil' || finVue, echanger = () => enligne.envoyer(libre).catch(() => []);
+/** Met le vol fini en attente s'il compte. Après un treuil, le vol compté est déjà parti. */
+function publier(f) {
+  if (jeu.v.remorque || enligne.choix() === 'non' || !rejouable(jeu.n, jeu.v.reel)) return null; const faitLe = Date.now(), id = `${faitLe}-${jeu.graine}`;
+  return proposer({ id, regles: REGLES, mode, couple: jeu.couple, graine: jeu.graine, gestes: coder(jeu.journal), faitLe, points: mode === 'arcade' ? f.total : 0, metres: f.valide ? Math.round(f.km * 1000) : 0 }) ? id : null;
+}
+addEventListener('online', () => { if (libre()) echanger(); });
+
 // ---- écrans
-function accueil() { encaisser(); comptoir.compter(); etat = 'accueil'; son.taire(); relacher(); jeu = creerVol(ix, 'balade', 4, () => {}); Object.assign(jeu.v, { ph: 'vol', x: 500, h: 230, v: 40, deb: 0, gonf: 1 }); scene.caler(jeu.v, true); ui.montrerRecords(); ui.ecran('accueil'); }
+function accueil() { encaisser(); comptoir.compter(); etat = 'accueil'; son.taire(); relacher(); jeu = creerVol(ix, 'balade', 4, () => {}); Object.assign(jeu.v, { ph: 'vol', x: 500, h: 230, v: 40, deb: 0, gonf: 1 }); scene.caler(jeu.v, true); ui.montrerRecords(); ui.ecran('accueil'); echanger(); }
 function lancer(m) {
   encaisser(); mode = m; son.ouvrir(); pleinEcran(); const graine = 1 + Math.floor(Math.random() * 9999), p = hangar.porte();
   jeu = Object.assign(creerVol(ix, m, graine, dire, hangar.reglage(p)), { graine, couple: coupleDe(p) }); horloge = creerHorloge(jeu); vol = { ...jeu, v: horloge.vue }; // vol : ce que la scène dessine
@@ -121,7 +132,7 @@ function boucle(ms) {
   if (etat === 'jeu') { const loin = jeu.v.max; horloge.avancer(dt); if (!jeu.v.remorque) franchis(fanions, loin, jeu.v.max).forEach(saluer); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   peindre();
-  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); } }
+  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); publier(f); echanger(); } }
   const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
   if (reel < 500) mesurer(reel, cout);
 }
@@ -156,7 +167,7 @@ const echec = async e => {
 
 async function demarrer() {
   appliquer(); qualite(); avance(.03); const r = await fetch('img/index.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
-  await monter(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
+  await monter(); enligne.relireIdentite(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
   const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };
   if (VERSION !== 'dev' && isSecureContext && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', retenir);

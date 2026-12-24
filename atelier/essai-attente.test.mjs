@@ -1,8 +1,18 @@
-// Dates de Paris, puis vols en attente d'envoi. Lancer : node --test atelier/essai-attente.test.mjs
+// Lancer : node --test atelier/essai-attente.test.mjs
 import test from 'node:test'; import assert from 'node:assert/strict';
-const { jourParis, lundi, periodeDe } = await import('../public/jeu/dates.js'), T = Date.UTC(2026, 11, 24, 12);
+const boite = new Map(); globalThis.localStorage = { getItem: k => boite.get(k) ?? null, setItem: (k, v) => boite.set(k, v) };
+const { proposer, attente, oublier, rejouable } = await import('../public/jeu/scores.js'), { jourParis, lundi, periodeDe } = await import('../public/jeu/dates.js');
+const T = Date.UTC(2026, 11, 24, 12), vol = p => { const v = { regles: 1, mode: 'arcade', couple: 'duvet+assise', graine: 7, gestes: 'E', faitLe: T, points: 100, metres: 1000, ...p }; return { id: `${v.faitLe}-${v.points}-${v.metres}`, ...v }; }, vus = () => attente().map(v => [v.points, v.metres]);
+test('seul un meilleur du jour part', () => { boite.clear(); assert.equal(proposer(vol()), true); assert.equal(proposer(vol({ points: 90, metres: 900 })), false); assert.equal(proposer(vol({ points: 200, metres: 500 })), true); assert.equal(proposer(vol({ points: 50, metres: 3000 })), true); assert.deepEqual(vus(), [[200, 500], [50, 3000]]); });
+test('déjà envoyé : on ne renvoie que mieux', () => { boite.clear(); proposer(vol()); oublier(vol().id); assert.deepEqual(attente(), []); assert.equal(proposer(vol()), false); });
+test('le lendemain, on repart de zéro', () => { boite.clear(); proposer(vol()); assert.equal(proposer(vol({ points: 10, metres: 10, faitLe: T + 864e5 })), true); assert.equal(attente().length, 2); });
+test('couples et modes séparés', () => { boite.clear(); proposer(vol()); assert.equal(proposer(vol({ couple: 'toupie+obus', points: 5, metres: 5 })), true); assert.equal(proposer(vol({ mode: 'balade', points: 0, metres: 5 })), true); });
+test('vol trop lourd ou nul : il reste en local', () => { boite.clear(); assert.equal(proposer(vol({ gestes: 'E'.repeat(204801) })), false); assert.equal(proposer(vol({ points: 0, metres: 0 })), false); });
+test('au plus 1 Mo en attente, les plus anciens partent', () => { boite.clear(); for (let i = 0; i < 8; i++) proposer(vol({ faitLe: T + i * 864e5, gestes: 'E'.repeat(200000) })); assert.equal(attente().length, 5); assert.equal(attente()[0].faitLe, T + 3 * 864e5); });
 test('jour et semaine de Paris', () => { assert.equal(jourParis(Date.UTC(2026, 11, 24, 23, 30)), '2026-12-25'); assert.equal(jourParis(Date.UTC(2026, 6, 14, 21, 59)), '2026-07-14'); assert.equal(jourParis(Date.UTC(2026, 6, 14, 22)), '2026-07-15'); assert.equal(jourParis(Date.UTC(2027, 2, 28, 0, 59)), '2027-03-28'); assert.equal(lundi('2026-12-24'), '2026-12-21'); assert.equal(lundi('2027-01-03'), '2026-12-28'); assert.equal(periodeDe('jour', T), 'j:2026-12-24'); assert.equal(periodeDe('semaine', T), 's:2026-12-21'); assert.equal(periodeDe('toujours', T), 'toujours'); });
 test('changements d’heure : le dernier dimanche de mars et d’octobre, à 1 h UTC', () => {
   for (const [m, j] of [[2, 28], [9, 31]]) { const d = Date.UTC(2027, m, j, 1); assert.equal(new Date(d).getUTCDay(), 0); }
   const intl = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }); for (let t = Date.UTC(2026, 0, 1, .5); t < Date.UTC(2029, 0, 1); t += 30 * 6e4 * 3) assert.equal(jourParis(t), intl.format(t), new Date(t).toISOString());
 });
+test('un vol plus long que ce que le serveur refait reste en local', () => { assert.ok(rejouable(60 * 300, 280)); assert.ok(rejouable(60 * 4000, 3700)); assert.ok(!rejouable(60 * 5500, 1000)); assert.ok(rejouable(60 * 7000, 6500), 'une heure de vol, puis encore 48 minutes : la distance s’est arrêtée avant'); });
+test('mémoire abîmée : lue comme vide', () => { boite.clear(); boite.set('saute-nuage.attente', '{"a":1}'); boite.set('saute-nuage.jour', '3'); assert.deepEqual(attente(), []); assert.equal(proposer(vol()), true); });
