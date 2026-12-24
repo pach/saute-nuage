@@ -146,7 +146,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     else if (v.ph === 'treuil') { v.gonf = Math.min(1, v.gonf + dt / 1.2); v.msg = 'Treuil : laisse-toi hisser'; if (v.gonf >= 1) { const k = st01(1.2, 2.4, v.tl); v.v += (40 - v.v) * Math.min(1, dt * 2); v.x += v.v * dt; v.h += 74 * k * dt; v.vs = -74 * k; v.tang += (-.3 * k - v.tang) * Math.min(1, dt * 4); v.deb += ((v.h - sol(v.x) < 40 ? 1 : 0) - v.deb) * Math.min(1, dt * 3); if (v.h - v.hisse.h > HISSE) { v.ph = 'vol'; v.tl = 5; v.vsb = -20; v.v = 58; v.hisse = null; dire('envol'); } } }
     else if (v.ph === 'vol') voler(dt, t);
     else if (v.avale) { v.msg = ''; v.h += 150 * dt; v.x -= 70 * dt; v.th += 5.5 * dt; v.bank = .7; v.tang = .2 * Math.sin(v.tl * 9); v.deb = 0; v.eclair = Math.max(0, v.eclair - dt * 3); }
-    else { v.msg = ''; v.v *= 1 - Math.min(1, dt * 5); v.bank *= 1 - Math.min(1, dt * 5); v.th += (Math.round(v.th / PI) * PI - v.th) * Math.min(1, dt * 6); v.zd *= 1 - Math.min(1, dt * 3); if (v.ph === 'pose') v.deb = 1; const s = sol(v.x); if (v.h > s) v.h = Math.max(s, v.h - 60 * dt); }
+    else { v.msg = ''; v.v *= 1 - Math.min(1, dt * 5); v.bank *= 1 - Math.min(1, dt * 5); v.th += (Math.round(v.th / PI) * PI - v.th) * Math.min(1, dt * 6); v.zd *= 1 - Math.min(1, dt * 3); const pendu = v.fin.lieu === 'arbres' || v.fin.lieu === 'cables'; v.deb = pendu ? 0 : 1; if (pendu) return; const s = sol(v.x); if (v.h > s) v.h = Math.max(s, v.h - 60 * dt); } // accroché, il reste là-haut
   }
   function marcher(dt) { v.x += v.v * dt; v.h = sol(v.x); v.run += v.v * dt * .32; }
   return { v, cmd, monde: m, regle, aile, pas, presser, lacher, treuiller, total: () => distance() + Math.round(v.pts), km };
