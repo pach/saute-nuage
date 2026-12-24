@@ -8,8 +8,10 @@
  * @module
  */
 
+import type * as classements from "../classements.js";
 import type * as commun from "../commun.js";
 import type * as dates from "../dates.js";
+import type * as fanions from "../fanions.js";
 import type * as joueurs from "../joueurs.js";
 import type * as noms from "../noms.js";
 import type * as regles_index from "../regles/index.js";
@@ -31,8 +33,10 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  classements: typeof classements;
   commun: typeof commun;
   dates: typeof dates;
+  fanions: typeof fanions;
   joueurs: typeof joueurs;
   noms: typeof noms;
   "regles/index": typeof regles_index;
