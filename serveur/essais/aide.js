@@ -1,5 +1,7 @@
-import { convexTest } from 'convex-test'; import { vi } from 'vitest'; import schema from '../convex/schema.js'; import { api } from '../convex/_generated/api.js'; import R from '../../atelier/regles.json';
+import { convexTest } from 'convex-test'; import { expect, vi } from 'vitest'; import { VERSIONS, ACTUELLE } from '../convex/regles/index.js'; import { bilan } from '../../atelier/bilan.mjs'; import schema from '../convex/schema.js'; import { api } from '../convex/_generated/api.js'; import R from '../../atelier/regles.json';
 export const serveur = () => convexTest(schema, import.meta.glob('../convex/**/*.js')), cle = n => String(n).padStart(20, 'Z'), code = p => p.then(() => 'accepté', e => e.data?.code ?? String(e));
 /** Vols de référence prêts à déposer, du meilleur au moins bon ; ok : posés sans crash. */
 export const vols = (mode, ok = true) => R.vols.filter(v => v.mode === mode && v.bilan[0] && v.bilan[3] === ok).map(({ bilan: [, points, km], ...v }) => ({ regles: R.regles, ...v, points: mode === 'arcade' ? points : 0, metres: ok ? Math.round(km * 1000) : 0 })).sort((a, b) => b.points - a.points || b.metres - a.metres);
 export const deposer = async (t, n, vol, faitLe = Date.now()) => { const r = await t.mutation(api.vols.deposer, { cle: cle(n), faitLe, ...vol }); await t.finishAllScheduledFunctions(vi.runAllTimers); return r; };
+/** Refait un tiers des vols de référence avec la copie du serveur : trois fichiers d'essai, donc trois processeurs. */
+export const refaire = k => { for (const { bilan: attendu, ...vol } of R.vols.filter((_, i) => i % 3 === k)) expect(bilan(VERSIONS[ACTUELLE].rejouer(vol)), `${vol.mode} ${vol.couple} ${vol.graine}`).toEqual(attendu); };

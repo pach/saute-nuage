@@ -21,6 +21,8 @@ import type * as regles_r1_outils from "../regles/r1/outils.js";
 import type * as regles_r1_rejeu from "../regles/r1/rejeu.js";
 import type * as regles_r1_relief from "../regles/r1/relief.js";
 import type * as regles_r1_vol from "../regles/r1/vol.js";
+import type * as verification from "../verification.js";
+import type * as vols from "../vols.js";
 
 import type {
   ApiFromModules,
@@ -42,6 +44,8 @@ declare const fullApi: ApiFromModules<{
   "regles/r1/rejeu": typeof regles_r1_rejeu;
   "regles/r1/relief": typeof regles_r1_relief;
   "regles/r1/vol": typeof regles_r1_vol;
+  verification: typeof verification;
+  vols: typeof vols;
 }>;
 
 /**
