@@ -17,11 +17,11 @@ export function vignette(e, k, z = .5) { const q = objets[k]; Object.assign(e.st
 export const reglages = { son: true, vib: true, mains: 'droite', qualite: 'auto', fps: false, ...memoire.lire('reglages', {}) };
 export const garder = () => memoire.ecrire('reglages', reglages);
 export const libelleRecord = r => `Record ${r.total} points` + (r.km ? `, ${nb(r.km)} km` : '');
-/** Sous chaque bouton de mode : le meilleur résultat toutes ailes confondues, sinon l'ancien record, sinon une invitation. */
+/** Sous chaque bouton de mode : le meilleur résultat toutes ailes confondues, l'ancien record tant qu'il n'est pas battu, sinon une invitation. */
 export function texteAccueil(mode) {
   const [r] = meilleurs(mode, '*'), a = ancienRecord()?.[mode], km = (meilleureDistance(mode, '*')?.metres ?? 0) / 1000;
-  if (mode === 'arcade') return r ? libelleRecord({ total: r.points, km }) : a?.total ? 'Ancien r' + libelleRecord(a).slice(1) : 'File devant l’orage, enchaîne les figures';
-  return r ? `Plus long vol ${temps(r.temps)}, ${nb(km)} km` : a?.km ? `Ancien record ${temps(a.temps)}, ${nb(a.km)} km` : 'Sans orage ni score, le temps de voler';
+  if (mode === 'arcade') return a?.total > (r?.points ?? 0) ? 'Ancien r' + libelleRecord(a).slice(1) : r ? libelleRecord({ total: r.points, km }) : 'File devant l’orage, enchaîne les figures';
+  return a?.km > km ? `Ancien record ${temps(a.temps)}, ${nb(a.km)} km` : r ? `Plus long vol ${temps(r.temps)}, ${nb(km)} km` : 'Sans orage ni score, le temps de voler';
 }
 export function montrerRecords() { for (const m of ['arcade', 'balade']) poser($('rec-' + m), texteAccueil(m)); }
 
