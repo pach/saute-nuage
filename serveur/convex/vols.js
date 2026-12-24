@@ -32,6 +32,8 @@ export const aVerifier = internalQuery({
   handler: async (ctx, { vol }) => { const q = await ctx.db.get(vol), g = q?.etat === 'verification' && await ctx.db.query('gestes').withIndex('par_vol', i => i.eq('vol', vol)).unique(); return g ? { regles: q.regles, mode: q.mode, couple: q.couple, graine: q.graine, gestes: g.texte, declare: q.declare } : null; },
 });
 
+/** Ce vol tient-il encore une ligne de tous les temps ? Ses gestes sont alors gardés. */
+export const porteRecord = async (ctx, vol) => (await ctx.db.query('meilleurs').withIndex('par_vol', q => q.eq('vol', vol)).take(20)).some(l => l.periode === 'toujours');
 /** Les classements où ce vol peut entrer : [quand, mesure]. */
 const LIGNES = { arcade: [['jour', 'points'], ['semaine', 'points'], ['toujours', 'points'], ['toujours', 'distance']], balade: [['jour', 'distance'], ['semaine', 'distance'], ['toujours', 'distance']] };
 /** Range le résultat du serveur. Sans effet si le vol est déjà conclu ou le joueur effacé. */
@@ -40,14 +42,15 @@ export const conclure = internalMutation({
   handler: async (ctx, { vol, motif, points, metres }) => {
     const q = await ctx.db.get(vol), j = q && await ctx.db.get(q.joueur); if (q?.etat !== 'verification' || !j) return null;
     if (motif) { await ctx.db.patch(vol, { etat: 'refuse', motif }); return null; } await ctx.db.patch(vol, { etat: 'accepte', points, metres });
-    for (const [quand, mesure] of LIGNES[q.mode]) {
+    const battus = new Set(); for (const [quand, mesure] of LIGNES[q.mode]) {
       const valeur = mesure === 'points' ? points : metres, periode = periodeDe(quand, q.faitLe); if (!valeur || (quand !== 'toujours' && q.recu - q.faitLe > 48 * HEURE)) continue;
       for (const couple of [q.couple, '*']) {
         const l = await ctx.db.query('meilleurs').withIndex('par_joueur', i => i.eq('joueur', j._id).eq('periode', periode).eq('mode', q.mode).eq('couple', couple).eq('mesure', mesure)).unique();
         if (l && l.valeur >= valeur && !(l.masque && !j.masque)) continue; const n = { joueur: j._id, pseudo: j.pseudo, periode, mode: q.mode, couple, mesure, valeur, anti: -q.recu, points, metres, aile: q.couple, vol, regles: q.regles, masque: j.masque };
-        if (l) await ctx.db.replace(l._id, n); else await ctx.db.insert('meilleurs', n);
+        if (l) { await ctx.db.replace(l._id, n); if (quand === 'toujours') battus.add(l.vol); } else await ctx.db.insert('meilleurs', n);
       }
     }
+    for (const vieux of battus) if (!await porteRecord(ctx, vieux)) { const g = await ctx.db.query('gestes').withIndex('par_vol', i => i.eq('vol', vieux)).unique(); if (g?.garde) await ctx.db.patch(g._id, { garde: false }); }
     return null;
   },
 });

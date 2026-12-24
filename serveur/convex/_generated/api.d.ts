@@ -10,9 +10,12 @@
 
 import type * as classements from "../classements.js";
 import type * as commun from "../commun.js";
+import type * as crons from "../crons.js";
 import type * as dates from "../dates.js";
 import type * as fanions from "../fanions.js";
 import type * as joueurs from "../joueurs.js";
+import type * as menage from "../menage.js";
+import type * as moderation from "../moderation.js";
 import type * as noms from "../noms.js";
 import type * as regles_index from "../regles/index.js";
 import type * as regles_r1_ailes from "../regles/r1/ailes.js";
@@ -35,9 +38,12 @@ import type {
 declare const fullApi: ApiFromModules<{
   classements: typeof classements;
   commun: typeof commun;
+  crons: typeof crons;
   dates: typeof dates;
   fanions: typeof fanions;
   joueurs: typeof joueurs;
+  menage: typeof menage;
+  moderation: typeof moderation;
   noms: typeof noms;
   "regles/index": typeof regles_index;
   "regles/r1/ailes": typeof regles_r1_ailes;
