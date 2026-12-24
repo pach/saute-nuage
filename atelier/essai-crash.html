@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Essai des accidents</title><body style="margin:0;background:#9fd0ea"><script src="moteur.js"></script><script>
+// planche de contrôle des accidents : une ligne par tenue, une colonne par pose ; le trait est le sol
+const TENUES=[['duvet','classique','assise'],['toupie','vache','ficelle'],['albatros','cosmo','obus'],['choucas','barbu','cocon']],l=toutesPostures(),noms=Object.keys(l).filter(k=>k[0]==='k'&&(!location.hash||location.hash.slice(1).split(',').includes(k))),L=300,H=260,Z=24;
+const e=canvas(noms.length*L,TENUES.length*H),x=e.getContext('2d'); document.body.append(e); e.style.width='100%';
+TENUES.forEach(([v,p,q],i)=>{ MOD=MODELES[v]; PIL=PILOTES[p]; SEL=SELLETTES[q]; noms.forEach((k,j)=>{ x.fillStyle=k[1]==='e'?'#5fa8c9':'#a9c76c'; if(!'ac'.includes(k[1])) x.fillRect(j*L,i*H+198,L,H-198); x.strokeStyle='#33415c'; if(k[1]==='c'){ x.beginPath(); x.moveTo(j*L,i*H+150-3.15*Z); x.lineTo(j*L+L,i*H+150-3.15*Z); x.stroke(); }
+  for(const q2 of ['v','p']){ const f=canvas(L*2,H*2); c=f.getContext('2d',{willReadFrequently:true}); c.scale(2,2); CALQUE=q2; trace3(165,150,Z,l[k].o,l[k].t); x.drawImage(f,j*L,i*H,L,H); } CALQUE=null; x.fillStyle='#33415c'; x.font='14px sans-serif'; x.fillText(k,j*L+6,i*H+18); }); });
+window.TERMINE=true;</script>
