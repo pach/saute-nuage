@@ -1,7 +1,7 @@
 // Relie les pas fixes de la simulation aux images de l'écran, quel que soit leur rythme : l'image glisse entre les deux derniers pas.
 import { PAS } from './vol.js';
 import { lerp } from './outils.js';
-const GLISSE = ['x', 'h', 'th', 'bank', 'tang', 'zd', 'zoom', 'b', 'acc', 'deb', 'om', 'run', 'gonf', 'dep', 'tl', 'orage'];
+const GLISSE = ['x', 'h', 'th', 'bank', 'tang', 'zd', 'zoom', 'b', 'acc', 'ore', 'deb', 'om', 'run', 'gonf', 'dep', 'tl', 'orage'];
 
 /** vue : l'état à dessiner, toujours le même objet ; t : l'heure à dessiner. */
 export function creerHorloge(jeu) {
