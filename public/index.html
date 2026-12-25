@@ -59,10 +59,16 @@
 
 <section id="reglages" class="feuille" hidden><h2>Réglages</h2>
   <div class="choix">
-    <label><input type="checkbox" id="r-son"> Sons</label><label><input type="checkbox" id="r-vib"> Vibrations</label><label><input type="checkbox" id="r-jauge"> Jauge de vario quand le son est coupé</label>
+    <label><input type="checkbox" id="r-son"> Sons</label><div class="avec-info"><label><input type="checkbox" id="r-vib"> Vibrations</label><button id="b-info-vib" class="info" type="button" aria-label="Les vibrations ne marchent pas ?" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><label><input type="checkbox" id="r-jauge"> Jauge de vario quand le son est coupé</label>
     <label>Freins <select id="r-mains"><option value="droite">à droite</option><option value="gauche">à gauche</option><option value="une-droite">tout à droite, une main</option><option value="une-gauche">tout à gauche, une main</option></select></label>
     <label>Image <select id="r-qualite"><option value="auto">automatique</option><option value="haute">belle</option><option value="basse">légère</option></select></label>
   </div><p id="aide-vib" role="status"></p><div id="en-ligne"><p id="qui-suis-je"></p><button type="button" id="changer-pseudo"></button><button type="button" id="voir-code">Voir mon code</button><button type="button" id="reprendre-pseudo">J’ai déjà un pseudo</button><button type="button" id="effacer-ligne">Effacer mes données en ligne</button></div><p id="infos"></p><div class="rang"><button class="retour" type="button">Retour</button><button id="recharger" type="button">Tout recharger</button></div></section>
+
+<dialog id="info-vib" class="feuille" aria-labelledby="info-vib-titre"><h2 id="info-vib-titre">Les vibrations ne marchent pas ?</h2>
+  <p>Android les bloque quand le téléphone est en silencieux ou quand son retour tactile est coupé.</p>
+  <ol><li>Sors le téléphone du mode silencieux.</li><li>Dans les réglages <b>Son</b> d’Android, descends jusqu’à <b>Vibreur et retour haptique</b>.</li><li>Active <b>Retour tactile</b>. Le nom change un peu selon les téléphones.</li><li>Reviens ici, décoche puis recoche <b>Vibrations</b> : le téléphone doit vibrer.</li></ol>
+  <p id="info-vib-etat" role="status"></p>
+  <div class="rang"><button id="fermer-info-vib" type="button">Fermer</button><button id="ouvrir-son" type="button">Ouvrir les réglages Son</button></div></dialog>
 
 <section id="pause" class="feuille etroite" hidden><h2>Pause</h2><button id="reprendre" type="button">Reprendre</button><button id="recommencer" type="button">Recommencer</button><button class="menu" type="button">Accueil</button></section>
 

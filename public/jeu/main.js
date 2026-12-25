@@ -148,7 +148,10 @@ function boucle(ms) {
 
 // ---- réglages, installation
 /** Cocher la case fait vibrer tout de suite. Le navigateur ne dit pas si Android a bloqué la vibration : on donne les causes. */
-function essayerVibreur() { $('aide-vib').textContent = !reglages.vib ? '' : son.vibrer(200) ? 'Rien senti ? Android bloque les vibrations quand le téléphone est en silencieux, et parfois si le retour tactile est désactivé dans ses réglages.' : 'Ce navigateur ne sait pas faire vibrer le téléphone. Sur Android, essaie Chrome.'; }
+function essayerVibreur() { $('aide-vib').textContent = !reglages.vib ? '' : son.vibrer(200) ? 'Rien senti ? Touche le « i » à côté de Vibrations.' : 'Ce navigateur ne sait pas faire vibrer le téléphone. Sur Android, essaie Chrome.'; }
+// Android ne laisse pas une page ouvrir l'écran du vibreur : on ouvre celui du son, juste au-dessus. S'il refuse aussi, la page reste visible et on le dit.
+$('b-info-vib').onclick = () => { $('info-vib-etat').textContent = ''; $('ouvrir-son').hidden = !/Android/.test(navigator.userAgent); $('info-vib').showModal(); }; $('fermer-info-vib').onclick = () => $('info-vib').close();
+$('ouvrir-son').onclick = () => { $('info-vib-etat').textContent = ''; location.href = 'intent:#Intent;action=android.settings.SOUND_SETTINGS;end'; setTimeout(() => { if (!document.hidden && document.hasFocus()) $('info-vib-etat').textContent = 'Ton téléphone ne laisse pas le jeu ouvrir ses réglages : ouvre-les à la main.'; }, 1500); };
 function appliquer() { document.body.dataset.mains = reglages.mains; son.regler(reglages.son, reglages.vib); ui.garder(); }
 for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-jauge', 'jauge']]) { $(id).checked = reglages[k]; $(id).onchange = e => { reglages[k] = e.target.checked; appliquer(); if (k === 'vib') essayerVibreur(); }; }
 $('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); };
