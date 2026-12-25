@@ -15,7 +15,7 @@ export const CRANS = [
 export const BARREAUX = [0, .6, 1];
 /** Oreilles faites : chute ajoutée, vitesse et virage gardés. */
 const OREILLES = { chute: 12, v: .9, vire: .75 };
-const GRAV = 82, HISSE = 215, RAS = 16, HOMME = 33; // RAS : l'aile s'enfonce sans décrocher ; HOMME : taille du pilote debout, un décrochage plus bas se pose bien
+const GRAV = 82, HISSE = 215, RAS = 16, HOMME = 33; // RAS : assez bas pour un arrondi parfait, décroché ou non ; HOMME : taille du pilote debout, un décrochage plus bas se pose bien
 const CRASH = -.25; // un crash coûte un quart du score, et la distance
 
 const NEUTRE = { v: 1, chute: 1, tour: 1, vire: 1, res: 1, marge: 1 };
@@ -97,9 +97,9 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     v.b += (CRANS[cmd.frein].b - v.b) * Math.min(1, dt * 9); if (!cmd.acc) v.arme = true; v.acc += ((v.arme && cmd.frein < 3 ? BARREAUX[cmd.acc] : 0) - v.acc) * Math.min(1, dt * 5);
     if (cmd.oreilles && (cmd.frein > 1 || v.dec || v.ferme > 0)) cmd.oreilles = false; v.ore += ((cmd.oreilles ? 1 : 0) - v.ore) * Math.min(1, dt * 4); // freiner fort rouvre les oreilles
     if (cmd.frein > 1) v.tfrein = v.reel; // lever le pouce au dernier moment ne gâche pas le posé
-    // décrochage : mains sous les fesses trop longtemps
-    if (v.dec) { v.tdec += dt; if (cmd.frein < 2 && v.tdec > .6) { v.rel += dt; if (v.rel > .35) { v.dec = false; v.tdec = 0; v.rel = 0; v.v = 70; v.sortie = v.reel; } } else v.rel = 0; v.msg = 'Décrochage : relâche les freins !'; }
-    else { v.tdec = cmd.frein === 3 ? v.tdec + dt : Math.max(0, v.tdec - dt * 2); if (v.tdec > (bas ? 2.2 : .95 * aile.marge) && !(bas && alt < RAS)) { v.dec = true; v.hdec = alt; v.tdec = 0; dire('decroche'); } } // au ras du sol, l'aile s'enfonce doucement au lieu de décrocher
+    // décrochage : mains sous les fesses trop longtemps, à toute hauteur ; hdec, la hauteur de chute, décide au sol entre posé et crash
+    if (v.dec) { v.tdec += dt; v.hdec = Math.max(v.hdec, v.h0 - g); if (cmd.frein < 2 && v.tdec > .6) { v.rel += dt; if (v.rel > .35) { v.dec = false; v.tdec = 0; v.rel = 0; v.v = 70; v.sortie = v.reel; } } else v.rel = 0; v.msg = v.hdec > HOMME ? 'Décrochage : relâche les freins !' : 'Décroché près du sol, tiens bon !'; }
+    else { v.tdec = cmd.frein === 3 ? v.tdec + dt : Math.max(0, v.tdec - dt * 2); if (v.tdec > .95 * aile.marge) { v.dec = true; v.hdec = alt; v.h0 = v.h; v.tdec = 0; dire('decroche'); } }
     // fermeture : accélérer à fond dans les turbulences ; oreilles faites, l'aile tient mieux
     if (v.ferme > 0) { v.ferme -= dt * (cmd.frein === 1 || cmd.frein === 2 ? 1.8 : .8); v.msg = 'Fermeture : freine un peu pour rouvrir'; } else { v.tacc = v.acc > .8 && a.agit > .3 && arcade && v.ore < .5 ? v.tacc + dt : Math.max(0, v.tacc - dt); if (v.tacc > 1.2) { v.ferme = 1.4; v.tacc = 0; dire('ferme'); } }
     // virage
@@ -115,7 +115,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     const vx = v.v * cos(v.th) + (v.vent > 0 ? 48 : 0) - asp * 22 + m.vent * 10 * st01(8, 50, alt); /* l'air emporte l'aile : elle dérive avec les thermiques penchés */ v.x += vx * dt; v.h -= v.vs * dt; v.zd += v.v * sin(v.th) * dt; v.zd *= 1 - Math.min(1, dt * (cmd.tourne ? .5 : 2.2));
     if (v.x < -1050) { v.x = -1050; if (cos(v.th) < 0 && v.cible == null) v.cible = Math.round(v.th / PI + 1) * PI; } if (v.reel < LIMITE) v.max = Math.max(v.max, v.x); v.deb += ((alt < 44 && !v.dec && a.pente < 8 ? 1 : 0) - v.deb) * Math.min(1, dt * 3.5);
     figures(dt, alt, a, vx); ramasser(dt);
-    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = bas ? (alt < RAS ? 'Tiens le frein jusqu’au sol' : 'Trop haut pour ce cran') : 'Limite du décrochage'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (alt < (cmd.oreilles ? 60 : 26) && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = 'Mousquetons pour te poser'; }
+    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = alt < HOMME ? 'Tiens le frein jusqu’au sol' : 'Limite du décrochage : trop haut !'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (alt < (cmd.oreilles ? 60 : 26) && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = 'Mousquetons pour te poser'; }
     contact(alt);
   }
 
@@ -134,7 +134,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     if (chute && v.hdec > HOMME) return finir(false, 'Décroché trop haut', 'Attends d’être à moins d’un pilote du sol pour décrocher.');
     if (!chute && vh > 47) return finir(false, 'Trop vite', 'Freine avant de toucher.');
     if (!chute && v.vs > (v.reel - (v.tfrein ?? -9) < .6 ? 17 : 8.8)) return finir(false, 'Trop dur', 'Freine un peu plus tôt pour amortir.');
-    const doux = cmd.frein === 3 && vh < 24 && !chute ? .1 : 0, poser = (t, x, bonus) => finir(true, t, doux ? 'Arrondi parfait, au bord du décrochage : +10 %.' : chute ? 'Posé au décrochage, juste au-dessus du sol.' : x, bonus + doux);
+    const doux = cmd.frein === 3 && vh < 24 && (!chute || v.hdec < RAS) ? .1 : 0, poser = (t, x, bonus) => finir(true, t, doux ? 'Arrondi parfait, au bord du décrochage : +10 %.' : chute ? 'Posé au décrochage, juste au-dessus du sol.' : x, bonus + doux);
     const d = Math.abs(mx - 165); if (k === 'atterro' && d < 13) poser( 'En plein dans la cible !', 'Posé parfait.', .5); else if (k === 'atterro' && d < 36) poser( 'Sur la cible', 'Beau posé.', .25); else if (k === 'crete' && s > sommet(v.x) - 9) poser('Posé au sommet', 'Quelle vue.', .3); else if (k === 'atterro') poser('Bien posé', 'Vol validé.', .1);
     else finir(true, 'Hors terrain', chute ? 'Posé au décrochage, juste au-dessus du sol.' : !arcade ? 'Vol validé.' : doux ? 'Bel arrondi, mais loin du terrain : pas de bonus.' : 'Vol validé, sans points d’atterrissage.');
   }
