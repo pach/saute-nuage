@@ -23,6 +23,7 @@ export function volFou(ix, mode, graine, couple, duree, { patient = false, vise 
     () => faire([2, 0], [6, entre(4, 7)], [7, 0], [0, s(.5)]), // spirale
     () => faire([1, 0], [6, 6], [7, s(.9)], [6, 6], [7, s(1.2)]), // wingover
     () => faire([3, entre(.6, 2)], [0, s(1.2)]), // décrochage
+    () => faire([0, 0], [9, entre(1, 4)], ...(r() < .5 ? [[8, entre(1, 2)], [5, 0]] : []), [10, s(.5)]), // oreilles, parfois accélérées
   ];
   function decider() {
     if (v.ph !== 'vol') { if (v.ph === 'tempo') { if (rate) { rate = false; attente = s(2.5); return; } j.geste(1); } j.geste(4); attente = v.ph === 'course' ? 1 : 6; return; }

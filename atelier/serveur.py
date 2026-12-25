@@ -4,6 +4,10 @@ ICI = os.path.dirname(os.path.abspath(__file__)); IMG = os.path.join(ICI, '..', 
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a): super().__init__(*a, directory=ICI)
     def end_headers(s): s.send_header('Cache-Control', 'no-store'); super().end_headers()
+    def do_GET(s): # l'index des images, relu quand on ne refait que les voiles
+        if s.path != '/img/index.json': return super().do_GET()
+        with open(os.path.join(IMG, 'index.json'), 'rb') as f: b = f.read()
+        s.send_response(200); s.send_header('Content-Length', str(len(b))); s.end_headers(); s.wfile.write(b)
     def do_POST(s):
         m = re.fullmatch(r'/img/([a-z0-9-]+\.(?:webp|png|json))', s.path)
         if m:

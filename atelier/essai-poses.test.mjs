@@ -1,5 +1,5 @@
 // Lancer : node --test atelier/essai-poses.test.mjs
-import test from 'node:test'; import assert from 'node:assert/strict'; import { choisir, vueDe, hauteurCable, suspendre } from '../public/jeu/scene.js';
+import test from 'node:test'; import { readFileSync } from 'node:fs'; import assert from 'node:assert/strict'; import { choisir, vueDe, hauteurCable, suspendre } from '../public/jeu/scene.js';
 const pose = (lieu, t, psi = .55) => choisir({ psi, crash: { lieu, t } }, t);
 test('au sol : roulé-boulé, puis sur le dos', () => {
   assert.deepEqual([.05, .2, .35].map(t => pose('sol', t)[0]), ['k0', 'k1', 'k2']);
@@ -19,4 +19,9 @@ test('suspendu : l’aile descend dans les branches, sans enterrer le pilote', (
   assert.equal(suspendre('arbres', sol - 1.5 * S, { ...p, t: 1 }), sol - 1.5 * S); // entré par le côté, déjà bas : il ne remonte pas
   for (const lieu of ['arbres', 'cables']) assert.ok(suspendre(lieu, 200, { ...p, z: .52, S: 10.8, t: 1 }) <= sol - 1.3 * 10.8); // caméra reculée
   assert.equal(suspendre('sol', haut, { ...p, t: 1 }), haut);
+});
+test('oreilles : la voile se replie, le pilote garde une posture à lui', () => {
+  const lire = n => JSON.parse(readFileSync(new URL(`../public/img/${n}.json`, import.meta.url))), voile = lire('voile-duvet'), pil = lire('pilote-classique-assise');
+  for (let psi = -3; psi < 6; psi += .05) for (const bank of [-1, -.3, 0, .3, 1]) for (const acc of [0, .6, 1]) for (const deb of [0, .5, 1]) for (const pitch of [-.4, 0, .3]) { const [p, , v] = choisir({ psi, bank, acc, deb, pitch, b: 0, ore: 1 }, 0); assert.ok(pil[p], 'pilote ' + p); assert.ok(voile[v], 'voile ' + v); }
+  assert.equal(choisir({ psi: .55, b: 0, ore: 0 }, 0)[2], undefined);
 });

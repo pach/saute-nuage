@@ -30,7 +30,9 @@ h1,h2,p{margin:0}strong,b,h2{font-weight:700}
 #zone-frein{position:absolute;top:60px;bottom:0;right:0;width:50%;touch-action:none}
 #pedales{position:absolute;left:var(--g);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 #pedales button{width:112px;height:clamp(58px,23vh,96px);height:clamp(58px,23dvh,96px);background:rgba(255,250,240,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px}
-#pedales small{font-size:12px;font-weight:500}#pedales button.bas{background:var(--soleil)}#tourner.eteint{opacity:.45}
+#pedales small{font-size:12px;font-weight:500}#pedales button.bas{background:var(--soleil)}#tourner.eteint,#oreilles.eteint{opacity:.45}
+#pedales #oreilles{position:absolute;bottom:0;left:calc(100% + 10px);width:88px}#oreilles[aria-pressed=true]{background:var(--soleil)}
+[data-mains=gauche] #pedales #oreilles,[data-mains=une-droite] #pedales #oreilles{left:auto;right:calc(100% + 10px)}
 /* accélérateur : bouton « Courir » au sol, curseur à deux barreaux en vol */
 #acc small,#acc i{display:none}
 #pedales #acc.curseur{position:relative;display:grid;grid-template-rows:1fr 1fr;place-items:center;padding:0;height:clamp(104px,38vh,164px);height:clamp(104px,38dvh,164px);background:linear-gradient(transparent calc(50% - .7px),rgba(51,65,92,.45) 0 calc(50% + .7px),transparent 0),rgba(255,250,240,.72);overflow:hidden}

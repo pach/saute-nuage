@@ -1,0 +1,5 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Oreilles</title><body><script src="moteur.js"></script><script>
+// planche de contrôle : chaque voile ouverte, puis oreilles faites de trois quarts, de face, de dos et en virage
+const e=canvas(1540,1000);document.body.append(e);e.style.width='1540px';c=e.getContext('2d');c.fillStyle='#cfe3ea';c.fillRect(0,0,1540,1000);PIL=PILOTES.classique;let i=0;
+for(const k in MODELES){MOD=MODELES[k];const x=110+i*220;[{},{ore:1},{ore:1,psi:-1.57},{ore:1,psi:1.57},{ore:1,psi:.2,bank:.28,lean:.18}].forEach((o,j)=>trace3(x,170+j*195,13,{psi:.55,...o},0));i++}
+</script>

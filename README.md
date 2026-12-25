@@ -10,7 +10,7 @@ Un petit jeu de parapente dessiné au crayon : trouve les thermiques, remonte le
 
 ## Dans ce dépôt
 - `public/` : le jeu. JavaScript et WebGL, sans dépendance ni compilation.
-- `atelier/` : dessine toutes les images. `python3 -I atelier/serveur.py`, puis http://localhost:8766/atelier.html?go
+- `atelier/` : dessine toutes les images. `python3 -I atelier/serveur.py`, puis http://localhost:8766/atelier.html?go (ou `?voiles` pour ne refaire que les voiles)
 - `servir.py` : essai en local. `python3 -I servir.py`, puis http://localhost:8765
 - Essais : `node --test atelier/` et `node atelier/essai-ramassage.mjs`. Dans chaque navigateur du Wi-Fi : `node atelier/essai-moteurs.mjs`, puis l'adresse affichée.
 - `serveur/` : pseudos, vérification des vols et classements, avec Convex.

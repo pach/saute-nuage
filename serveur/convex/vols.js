@@ -1,7 +1,7 @@
 // Le dépôt des vols : réponse immédiate, vérification ensuite. Seul le résultat calculé par le serveur entre dans les classements.
 import { v } from 'convex/values'; import { internal } from './_generated/api.js'; import { internalMutation, internalQuery, mutation, query } from './_generated/server.js';
 import { joueurDe, chercherJoueur, refuser, sha256 } from './commun.js'; import { VERSIONS, ACTUELLE } from './regles/index.js'; import { mode, etat } from './schema.js'; import { periodeDe } from './dates.js';
-const HEURE = 36e5, ENVOIS = 30, POIDS = 204800, GESTES = /^(?:[0-9a-z]{0,5}[A-I])*$/;
+const HEURE = 36e5, ENVOIS = 30, POIDS = 204800, GESTES = /^(?:[0-9a-z]{0,5}[A-K])*$/;
 
 /** metres : 0 si la distance n'est pas acquise ; points : 0 en balade. */
 export const deposer = mutation({
