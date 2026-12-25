@@ -43,9 +43,11 @@ export function hud(jeu) {
   voir($('orage'), v.orage != null && v.ph === 'vol'); if (v.orage != null) { const d = v.x - v.orage; poser($('orage'), 'Orage à ' + Math.max(0, Math.round(d * .25) * 10) + ' m'); $('orage').classList.toggle('pres', d < 350); }
   poser($('message'), v.msg); voir($('combo'), arcade && v.combo > 1); poser($('combo'), '×' + v.combo); $('combo').style.opacity = clamp(v.comboT / 2, .25, 1);
   for (const k of ['bulle', 'vent', 'aimant', 'secours']) { const e = $('actif-' + k); voir(e, v[k] > 0); poser(e.lastChild, k === 'secours' ? '' : String(Math.ceil(v[k]))); }
-  poser($('acc').firstElementChild, vol || v.fin ? 'Accélérer' : 'Courir'); $('tourner').classList.toggle('eteint', v.ph !== 'vol');
+  poser($('acc').firstElementChild, vol || v.fin ? 'Accélérer' : 'Courir'); $('acc').classList.toggle('curseur', vol || !!v.fin); $('tourner').classList.toggle('eteint', v.ph !== 'vol');
 }
 export function cran(n) { const j = $('jauge'); if (j.dataset.cran === String(n)) return; j.dataset.cran = n; j.setAttribute('aria-valuenow', n); j.setAttribute('aria-valuetext', CRANS[n].nom); $('poignee').style.transform = `translateY(${n * 100}%)`; poser($('nom-cran'), CRANS[n].nom); }
+/** n : 0 lâché, 1 et 2 pour les barreaux. */
+export function barreau(n) { $('acc').dataset.barreau = n; $('acc').classList.toggle('bas', n > 0); }
 
 let tour = 0; const lot = [];
 export function annonce(txt, sorte = '') { const z = $('annonces'); let e = lot[tour]; if (!e) { e = lot[tour] = document.createElement('p'); z.append(e); } tour = (tour + 1) % 3; if (sorte.includes('longue')) for (const q of lot) if (q) q.className = ''; e.className = ''; e.textContent = txt; void e.offsetWidth; e.className = 'vive ' + sorte; }

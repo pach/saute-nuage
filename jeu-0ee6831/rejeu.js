@@ -3,13 +3,13 @@ import { creerVol, LIMITE } from './vol.js';
 import { reglage } from './ailes.js';
 
 /** À augmenter dès qu'un réglage du vol change : voir atelier/regles.mjs. */
-export const REGLES = 1;
+export const REGLES = 2;
 /** 90 minutes, préparation au sol comprise. */
 export const PAS_MAXI = 324000;
 
-/** Chaque geste : l'écart de pas avec le précédent en base 36, rien s'il est nul, puis une lettre de A (0) à H (7). */
-export function coder(journal) { let avant = 0, s = ''; for (const [n, c] of journal) { if (n > avant) s += (n - avant).toString(36); s += 'ABCDEFGH'[c]; avant = n; } return s; }
-export function decoder(texte) { let n = 0; return [...texte.matchAll(/([0-9a-z]*)([A-H])/g)].map(([, e, c]) => [n += e ? parseInt(e, 36) : 0, c.charCodeAt(0) - 65]); }
+/** Chaque geste : l'écart de pas avec le précédent en base 36, rien s'il est nul, puis une lettre de A (0) à I (8). */
+export function coder(journal) { let avant = 0, s = ''; for (const [n, c] of journal) { if (n > avant) s += (n - avant).toString(36); s += 'ABCDEFGHI'[c]; avant = n; } return s; }
+export function decoder(texte) { let n = 0; return [...texte.matchAll(/([0-9a-z]*)([A-I])/g)].map(([, e, c]) => [n += e ? parseInt(e, 36) : 0, c.charCodeAt(0) - 65]); }
 
 /** Rend le vol refait, arrêté à sa fin, à la limite de distance ou au nombre de pas maximal. */
 export function rejouer(ix, { mode, graine, couple, gestes }) {

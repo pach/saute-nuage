@@ -15,7 +15,7 @@ import * as pseudo from './pseudo.js';
 import * as enligne from './enligne.js';
 import { noterVol, meilleureDistance, proposer, rejouable, attente } from './scores.js';
 import { grouper, reunir, franchis, phrase } from './fanions.js';
-const VERSION = '97a3d62'; // numéro inscrit par publier.sh
+const VERSION = '0ee6831'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
 let ix, R, scene, jeu, horloge, vol, fanions = [], etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
@@ -113,18 +113,25 @@ let verrou = null; async function veille() { try { if (!verrou || verrou.release
 
 // ---- commandes
 const crans = n => { n = clamp(n, 0, 3); if (n === jeu.cmd.frein) return; jeu.geste(n); ui.cran(n); son.vibrer(n === 3 ? 50 : 30); };
-let doigt = null;
-function relacher() { if (jeu) { for (const c of [5, 7, 0]) jeu.geste(c); ui.cran(0); } doigt = null; $('acc').classList.remove('bas'); $('tourner').classList.remove('bas'); }
+/** Accélérateur : 0 lâché, 1 premier barreau, 2 deuxième. */
+const barreau = n => { if (n === jeu.cmd.acc) return; if (n) son.ouvrir(); if (n && jeu.cmd.acc) son.vibrer(30); jeu.geste([5, 4, 8][n]); ui.barreau(n); };
+let doigt = null, pied = null; const touches = new Set(); // pied : le doigt sur l'accélérateur ; touches : celles du clavier qui accélèrent
+function relacher() { if (jeu) { for (const c of [5, 7, 0]) jeu.geste(c); ui.cran(0); } doigt = pied = null; touches.clear(); ui.barreau(0); $('tourner').classList.remove('bas'); }
 {
   const z = $('zone-frein'), pas = () => clamp(innerHeight * .1, 28, 44);
   z.addEventListener('pointerdown', e => { if (doigt || etat !== 'jeu') return; e.preventDefault(); z.setPointerCapture(e.pointerId); const b = $('jauge').getBoundingClientRect(); if (e.clientX > b.left - 14 && e.clientX < b.right + 14 && e.clientY > b.top - 10) crans(Math.floor((e.clientY - b.top) / b.height * 4)); doigt = { id: e.pointerId, y: e.clientY, n: jeu.cmd.frein }; });
   z.addEventListener('pointermove', e => { if (doigt?.id !== e.pointerId || etat !== 'jeu') return; const n = doigt.n + Math.round((e.clientY - doigt.y) / pas()); crans(n); if (n < 0 || n > 3) { doigt.n = clamp(n, 0, 3); doigt.y = e.clientY; } }); // en butée, le doigt repart de là
   const fin = e => { if (doigt?.id !== e.pointerId) return; doigt = null; crans(0); }; z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
   const tenir = (id, oui, non) => { const b = $(id); b.addEventListener('pointerdown', e => { if (etat !== 'jeu') return; e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('bas'); oui(); }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { if (!b.classList.contains('bas')) return; b.classList.remove('bas'); non(); }); };
-  tenir('acc', () => { son.ouvrir(); jeu.geste(4); }, () => jeu.geste(5)); tenir('tourner', () => jeu.geste(6), () => jeu.geste(7));
-  const acc = new Set(['ShiftLeft', 'ShiftRight', 'ArrowRight']);
-  addEventListener('keydown', e => { if (e.code === 'Escape') { etat === 'jeu' ? pause() : reprendre(); return; } if (etat !== 'jeu' || finVue) return; if (['ArrowUp', 'ArrowDown', 'Space', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.code === 'ArrowDown' && (!e.repeat || jeu.cmd.frein < 2)) { crans(jeu.cmd.frein + 1); return; } if (e.repeat) return; if (e.code === 'ArrowUp') crans(jeu.cmd.frein - 1); else if (e.code === 'Space') jeu.geste(6); else if (acc.has(e.code)) { son.ouvrir(); jeu.geste(4); } });
-  addEventListener('keyup', e => { if (etat !== 'jeu' || finVue) return; if (e.code === 'Space') { e.preventDefault(); jeu.geste(7); } else if (acc.has(e.code)) jeu.geste(5); else if (e.code === 'ArrowDown') crans(0); });
+  // accélérateur : toucher le bas met au premier barreau, glisser vers le haut ou toucher le haut met au deuxième
+  const a = $('acc'), enVol = () => a.classList.contains('curseur');
+  a.addEventListener('pointerdown', e => { if (pied || etat !== 'jeu') return; e.preventDefault(); a.setPointerCapture(e.pointerId); const b = a.getBoundingClientRect(); barreau(enVol() && e.clientY < b.top + b.height / 2 ? 2 : 1); pied = { id: e.pointerId, y: e.clientY, n: jeu.cmd.acc }; });
+  a.addEventListener('pointermove', e => { if (pied?.id !== e.pointerId || etat !== 'jeu') return; if (!enVol()) { pied.y = e.clientY; return; } const n = pied.n + Math.round((pied.y - e.clientY) / pas()); barreau(clamp(n, 1, 2)); if (n < 1 || n > 2) { pied.n = clamp(n, 1, 2); pied.y = e.clientY; } });
+  const leve = e => { if (pied?.id !== e.pointerId) return; pied = null; barreau(0); }; a.addEventListener('pointerup', leve); a.addEventListener('pointercancel', leve);
+  tenir('tourner', () => jeu.geste(6), () => jeu.geste(7));
+  const acc = new Set(['ShiftLeft', 'ShiftRight', 'ArrowRight']), clavier = () => barreau(Math.min(2, touches.size)); // une touche : premier barreau ; flèche et Maj ensemble : deuxième
+  addEventListener('keydown', e => { if (e.code === 'Escape') { etat === 'jeu' ? pause() : reprendre(); return; } if (etat !== 'jeu' || finVue) return; if (['ArrowUp', 'ArrowDown', 'Space', 'ArrowRight'].includes(e.code)) e.preventDefault(); if (e.code === 'ArrowDown' && (!e.repeat || jeu.cmd.frein < 2)) { crans(jeu.cmd.frein + 1); return; } if (e.repeat) return; if (e.code === 'ArrowUp') crans(jeu.cmd.frein - 1); else if (e.code === 'Space') jeu.geste(6); else if (acc.has(e.code)) { touches.add(e.code); clavier(); } });
+  addEventListener('keyup', e => { if (etat !== 'jeu' || finVue) return; if (e.code === 'Space') { e.preventDefault(); jeu.geste(7); } else if (acc.has(e.code)) { touches.delete(e.code); clavier(); } else if (e.code === 'ArrowDown') crans(0); });
   addEventListener('contextmenu', e => { if (!e.target.closest?.('#pseudo')) e.preventDefault(); }); /* coller son code */ addEventListener('blur', relacher);
 }
 
@@ -180,7 +187,7 @@ const echec = async e => {
 };
 
 async function demarrer() {
-  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-97a3d62.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
+  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-0ee6831.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
   await monter(); enligne.relireIdentite(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
   const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };
