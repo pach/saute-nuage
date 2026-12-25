@@ -46,7 +46,7 @@ export function hud(jeu) {
   poser($('acc').firstElementChild, vol || v.fin ? 'Accélérer' : 'Courir'); $('acc').classList.toggle('curseur', vol || !!v.fin); for (const k of ['tourner', 'oreilles']) $(k).classList.toggle('eteint', v.ph !== 'vol'); oreilles(jeu.cmd.oreilles);
 }
 export function cran(n) { const j = $('jauge'); if (j.dataset.cran === String(n)) return; j.dataset.cran = n; j.setAttribute('aria-valuenow', n); j.setAttribute('aria-valuetext', CRANS[n].nom); $('poignee').style.transform = `translateY(${n * 100}%)`; poser($('nom-cran'), CRANS[n].nom); }
-export function oreilles(oui) { const b = $('oreilles'), s = String(oui); if (b.getAttribute('aria-pressed') === s) return; b.setAttribute('aria-pressed', s); poser(b.lastElementChild, oui ? 'rouvrir' : 'descendre'); }
+export function oreilles(oui) { const b = $('oreilles'), s = String(oui); if (b.getAttribute('aria-pressed') !== s) b.setAttribute('aria-pressed', s); }
 /** n : 0 lâché, 1 et 2 pour les barreaux. */
 export function barreau(n) { $('acc').dataset.barreau = n; $('acc').classList.toggle('bas', n > 0); }
 

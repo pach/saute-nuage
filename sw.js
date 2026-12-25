@@ -1,9 +1,9 @@
 // Jeu disponible sans connexion, avec la tenue de base ; les autres se gardent quand on les porte.
 // Une réserve par version, remplie d'un bloc : page, code et images vont toujours ensemble. publier.sh inscrit le numéro.
-const VERSION = '2354941', CACHE = 'saute-nuage-' + VERSION, BASE = ['./', 'style-2354941.css', 'manifest.webmanifest', ...['outils', 'calcul', 'ailes', 'rendu', 'monde', 'gabarit', 'vol', 'rejeu', 'horloge', 'scores', 'carnet', 'fanions', 'dates', 'enligne', 'pseudo', 'scene', 'son', 'interface', 'hangar', 'comptoir', 'main'].map(n => `jeu-2354941/${n}.js`), 'img/index-2354941.json', 'img/icone-192.png'];
+const VERSION = 'fd545a9', CACHE = 'saute-nuage-' + VERSION, BASE = ['./', 'style-fd545a9.css', 'manifest.webmanifest', ...['outils', 'calcul', 'ailes', 'rendu', 'monde', 'gabarit', 'vol', 'rejeu', 'horloge', 'scores', 'carnet', 'fanions', 'dates', 'enligne', 'pseudo', 'scene', 'son', 'interface', 'hangar', 'comptoir', 'main'].map(n => `jeu-fd545a9/${n}.js`), 'img/index-fd545a9.json', 'img/icone-192.png'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   if (VERSION === 'dev') return self.skipWaiting();
-  const c = await caches.open(CACHE); await c.addAll(BASE.map(u => new Request(u, { cache: 'no-cache' }))); const ix = await (await c.match('img/index-2354941.json')).json();
+  const c = await caches.open(CACHE); await c.addAll(BASE.map(u => new Request(u, { cache: 'no-cache' }))); const ix = await (await c.match('img/index-fd545a9.json')).json();
   const images = [...Object.keys(ix.images), 'objets', 'titre', 'etal', ...Array.from({ length: ix.voiles.duvet }, (_, i) => 'voile-duvet-' + i), ...Array.from({ length: ix.pilotes['classique-assise'] }, (_, i) => 'pilote-classique-assise-' + i)].map(n => n + '.webp').concat('voile-duvet.json', 'pilote-classique-assise.json').map(n => `img/${n}?v=${ix.v}`);
   for (const k of await caches.keys()) if (k.startsWith('saute-nuage-') && k !== CACHE) { const a = await caches.open(k); for (const q of await a.keys()) if (new URL(q.url).searchParams.get('v') === String(ix.v)) await c.put(q, await a.match(q)); } // images inchangées : pas de second téléchargement
   const manque = []; for (const u of images) if (!await c.match(u)) manque.push(u); await c.addAll(manque); await self.skipWaiting();
