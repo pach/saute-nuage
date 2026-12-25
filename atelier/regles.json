@@ -1,4 +1,4 @@
-{"regles":3,"empreinte":"e6440c30ac4d1eba82495acf6ed712f99c28d87226c96985246bbbbc4d4199a8","vols":[
+{"regles":4,"empreinte":"45368f3b9c06d1fcca856475facf819fdafb8e70b94e0e2126dc40f26ef126cc","vols":[
 {"mode":"arcade","graine":1,"couple":"duvet+assise","gestes":"E21BjA28FC","bilan":["Dans les arbres",113,1.5002116636260285,false,1812]},
 {"mode":"arcade","graine":138,"couple":"duvet+ficelle","gestes":"E25B6A2oFC","bilan":["Dans les arbres",113,1.5004880037276798,false,1818]},
 {"mode":"arcade","graine":275,"couple":"duvet+cocon","gestes":"E1yBjA2hFC","bilan":["Contre la pente",313,3.9693698316218753,false,2503]},
@@ -80,7 +80,7 @@
 {"mode":"arcade","graine":5022,"couple":"fregate+cocon","gestes":"E1yB2pF1B1G7H1jG7H35G7H24G7H1yG7HqA1E2lF1C1lAxJ","bilan":["Trop vite",60,0,false,804]},
 {"mode":"arcade","graine":5023,"couple":"fregate+obus","gestes":"E1yB2pF2hJ59I2iF1KwB1dC1G9eH1AwG7HqBsG7HqG7HqG7HqG7H1vC","bilan":["Trop vite",293,0.6986981004456878,false,1230]},
 {"mode":"arcade","graine":5024,"couple":"albatros+assise","gestes":"Ea1B2pF2I4oF1C1fAxJ3bKwB1G7H1jG7H22A3zB1G7H1jG7H22A1E52F1C1mAwB1G41H13G3wHlG7H1jG7H23G7H1jG7H22D1wA51D1cA","bilan":["Décroché trop haut",824,3.593266038440443,false,2558]},
-{"mode":"arcade","graine":5025,"couple":"albatros+ficelle","gestes":"E1yB2pF1D16A22B1eG7H1zG7HqG7HqG7H1hG7H1kG7HqG7HqG7HqG7HqG7HqA2rJ6nKwB15G7HqG7HqA1J25K3wCvjA32C5aD","bilan":["Hors terrain",939,3.7756561621893208,true,3068]},
+{"mode":"arcade","graine":5025,"couple":"albatros+ficelle","gestes":"E1yB2pF1D16A22B1eG7H1zG7HqG7HqG7H1hG7H1kG7HqG7HqG7HqG7HqG7HqA2rJ6nKwB15G7HqG7HqA1J25K3wCvjA32C5aD","bilan":["Bien posé",1118,3.7052173973936595,true,2954]},
 {"mode":"arcade","graine":5026,"couple":"albatros+cocon","gestes":"E1yB2pF1B1tA1E4cF1C1gAwD2mA22B1G7H1jG7H23G7H1jG7H22C1G7aH1A1aB","bilan":["Trop vite",179,0.6298027000816693,false,1256]},
 {"mode":"arcade","graine":5027,"couple":"albatros+obus","gestes":"E1yB2pF1B1G7H1jG7H22C1G75H1AwB1jG7HqD1nA22G7H","bilan":["Contre la pente",158,0,false,833]},
 {"mode":"balade","graine":5000,"couple":"duvet+assise","gestes":"E1yB2pF2I62F1C1iAxI49F1CqA3uE4xF1CxAxE5nF1C10AwB1G7H1jG7H21A6jC2nD","bilan":["Contre la pente",1004,4.030106593899222,false,1814]},
@@ -104,7 +104,7 @@
 {"mode":"balade","graine":5018,"couple":"martinet+cocon","gestes":"E1yB2pF2J6hKwD2oA7kD1sA23E2qF1C1hAxJ2hI","bilan":["Dans les arbres",127,1.6421561605556292,false,1231]},
 {"mode":"balade","graine":5019,"couple":"martinet+obus","gestes":"E7lF1B11G7H2gG7H1qA1J28KwB1sG7H28G7H2aG7HqC1G8rH1AwG7HqB4vA1eB1G7H1jG7H23G7H1jG7H22A1J3pI33F1KxJ5uKwB1vG7H1jG7H22A1J","bilan":["Dans les arbres",347,2.234013199061007,false,2617]},
 {"mode":"balade","graine":5048,"couple":"fregate+assise","gestes":"E1yB2pF1C1GbnH1A","bilan":["Trop vite",38,0,false,618]},
-{"mode":"balade","graine":5049,"couple":"fregate+ficelle","gestes":"E1yB2pF2J35KwB1mG7HqD31A22D","bilan":["Contre la pente",11,0,false,640]},
+{"mode":"balade","graine":5021,"couple":"fregate+ficelle","gestes":"E1yB2pF1B31A1E1sF1C10AwB1eG7HqD2yA22B1kG7H1vG7H1yG7HqA1I3oF1C14AwC1G8pH1AwB17G7HqC1G7sH1AwBvG7HqA1E3oF1C1lAwB1dG7HqA31CfA3waC1yAo1C1jD1eCfD","bilan":["Terrain impossible",2690,17.647340490534276,false,8474]},
 {"mode":"balade","graine":5022,"couple":"fregate+cocon","gestes":"E1yB2pF1B1G7H1jG7H35G7H24G7H1yG7HqA1E2lF1C1lAxJ","bilan":["Trop vite",173,0,false,846]},
 {"mode":"balade","graine":5023,"couple":"fregate+obus","gestes":"E1yB2pF2hJ59I2iF1KwB1dC1G9eH1AwB30G7H1jG7H22C1GazH1AxI","bilan":["Trop vite",131,0.7859336341627392,false,1721]},
 {"mode":"balade","graine":5024,"couple":"albatros+assise","gestes":"E7lF1B1qG7HqD35A","bilan":["Décroché trop haut",0,0,false,491]},
@@ -116,6 +116,5 @@
 {"mode":"balade","graine":12,"couple":"toupie+ficelle","gestes":"E1yB2pF1B2yG7HqG7H37G7H25G7H1jG7H3yG7H3dG7H2bG7H2rG7H26G7H2bG7H2nG7H4hG7H32G7H59G7HqG7H1xG7H2pG7Hu3G3zHkG7H1zG3oH17G3vHkG7H3tG2sHlG91HlG4hH5cG7HihGdjH2fG3zH13G9lHnpG2vH13GajH12G7H37G4xHlG3sH1oG7H1zG5xH13G7xHkG7HrG3oH1oG7Hm5G33H17G8nH13G4bH1sG7H37G2pHlG2nH2fG8jH2xG30HklGe1C14HB","bilan":["Terrain impossible",1311,10.640885878543882,false,13321]},
 {"mode":"balade","graine":9013,"couple":"toupie+cocon","gestes":"E7lF1B2tG7H1cG7H1mG7H27G7H1oG7H1iG7H3aG7H1cG7HqG7HqG7H3yG7H1yG7HqG7HqG7H2rG7H33G7HqG7H1cG7HqG7H73G7H2aG7H33G7H31G7H3dG7H2fG7H4hG7H1cG7H29G7H1pG7H2hG7H1yG7Hr1G6nH1tG3mHlG40H13G3pH13G8nH12G7HqG7HqG7HqG7HqG7HqG7H1cG7HqG7HqG7HqG7HqG7H1cG7HqG7HqG7H1cG7HqG7HetG73H13G4iH2eG7HjpG3fH13G3xH13G48H13GaxHlG3yHofG9oHkG7Hg1G3tH1pG4uHlG65H11rG2sHlG37H17G3mH1tGesH1pG8dHkG7HerG1g8C3mHaG7H28D5C5D14C5DaCuD","bilan":["À l’eau !",1803,11.834474538189957,false,16475]},
 {"mode":"arcade","graine":11,"couple":"toupie+ficelle","gestes":"Ea1B2pF1B2hG7H2lG7H20G7H2qG7H4dG7H2lG7H48G7H1cG7H3rG7H1cG7H28G7H2eG7H2rG7HqG7H24G7HqG7H3xG7HqG7HhvG87HkG7HkxG5eH12G7H3tG4fH7rCG1jHzG7H2iD5CaDfCkDaC5D5CpD5C","bilan":["Sur la cible",760,3.4821375584006558,true,4989]},
-{"mode":"arcade","graine":67,"couple":"toupie+ficelle","gestes":"E1yB2pF1B1kG7H2cG7H1oG7H2mG7H6wG7H2lG7H21G7H1yG7H27G7H1rG7H23G7HqG7H4dG7H1yG7H23G7H1hG7H4xG7HqG7Hj3G30H12G7He7G8fH1oG7Hb3CG2dH4bD5CaD5C5D5CkD5CfDuCfD5C5D","bilan":["Bien posé",738,3.67235824156562,true,4380]},
-{"mode":"balade","graine":154,"couple":"fregate+assise","gestes":"E1yB2pF1B22G7H1fG7H2eG7H2sG7H2kG7H3bG7H33G7H21G7HqG7H1cG7HqG7H1cG7H1yG7HqG7Ha7G7H1oG7H2fG7H1mG7H2qG7H1cG7H1wG7H1cG7HgnG73H31G3jHlG9dH1tG3sHkG7HqG7H1cG7HqG7H1cG7HqG7H9xG6yHlG33H16G7HqG7H1cG7HgnG83H13G8zH79G181C3wBfC91H5uDkC5D5C5D5CkDuC5DfC5D5CaDaCfDaCaD5C5D5CaD","bilan":["En plein dans la cible !",1771,3.4145500798222423,true,8861]},
+{"mode":"balade","graine":74,"couple":"choucas+assise","gestes":"E1yB2pF1B1pG7H2yG7H3wG7H2lG7H3nG7H1cG7H2qG7H1lG7H1jG7H1yG7H1rG7H3aG7H5lG7H26G7H20G7H1cG7Hp7GblH17G4zH13G3dH16G7HqG7HqG7HqG7HqG7HqG7HqG7HdlG2mH13G6nHenG4rH1tG6aH3lG159C46H14G7H2sDpC5DfC5DuC5D5C","bilan":["En plein dans la cible !",1509,3.5144424594178165,true,7527]},
 {"mode":"balade","graine":6213,"couple":"fregate+cocon","gestes":"E7lF1D2bA23I5wF1C13AxI52F1C1gAxJ3yKwC1G9jH1AxJ59I2zF1KwC1G7uH1AwG7HqB1G7jH13G7bH12G7HqA1J6eI22F1KwD2kA22C1G85H1AxI3uF1C1eAwB1G3zH12G7HqG7HqA1E62F1C15AvC5q9AkC1liA2nC","bilan":["Dans les câbles",3105,28.106732378916362,false,14307]}]}

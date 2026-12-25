@@ -48,3 +48,9 @@ test('suspendu : il reste en hauteur, et le décor ne saute pas', () => {
   for (let i = 0; i < 90; i++) j.pas(1 / 60, 61); assert.equal(v.h, h); assert.ok(v.deb < .01, `deb ${v.deb}`);
 });
 test('au treuil après les arbres : debout dès le départ', () => { const j = toucher(750, {}, 2, 'balade', 20); for (let i = 0; i < 90; i++) j.pas(1 / 60, 61); j.treuiller(); assert.equal(j.v.deb, 1); });
+/** Mains sous les fesses depuis cette hauteur, sans jamais relâcher, jusqu'au sol. */
+function tenir(haut, plus = {}, x = 1200) { const j = creerVol(ix, 'arcade', 4, () => {}); for (let i = -1; i < 7; i++) Object.assign(j.monde.troncon(i), { plumes: [], ballons: [] }); let decroche = null; Object.assign(j.v, { ph: 'vol', x, h: j.monde.sol(x) + haut, v: 27, vs: 9, vsb: 9, b: 1, deb: 1, tl: 10, reel: 60, temps: 10, gonf: 1, ...plus }); j.cmd.frein = 3; for (let i = 0; i < 900 && !j.v.fin; i++) { j.avancer(); if (j.v.dec && decroche == null) decroche = j.v.hdec; } return { ...j, decroche }; }
+for (const haut of [8, 14, 25, 32]) test(`décroché près du sol, à ${haut} : posé`, () => { const { v, decroche } = tenir(haut); assert.ok(decroche != null && decroche <= haut + 1, 'décroche à ' + decroche); assert.equal(v.fin.ok, true, v.fin.titre); });
+for (const haut of [60, 120]) test(`décroché à ${haut} : crash`, () => { const { v, decroche } = tenir(haut); assert.ok(decroche > 33); assert.deepEqual([v.fin.ok, v.fin.titre], [false, 'Décroché trop haut']); });
+test('décroché au ras du sol : l’arrondi parfait est gardé', () => assert.match(tenir(8).v.fin.txt, /^Arrondi parfait/));
+test('décroché juste au-dessus d’une crête, mais tombé bien plus bas : crash', () => { const { v } = toucher(60, { dec: true, hdec: 20, h0: 200 }, 3); assert.deepEqual([v.fin.ok, v.fin.titre], [false, 'Décroché trop haut']); });
