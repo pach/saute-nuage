@@ -19,4 +19,10 @@ export function voler(v) {
 }
 export function note(fs, duree = .16, vol = .1, type = 'sine') { if (!ac || coupe) return; fs.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + i * .07; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(vol, n); g.gain.exponentialRampToValueAtTime(.001, n + duree); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + duree); }); }
 export function tonnerre(p) { if (!ac || coupe) return; const b = ac.createBuffer(1, ac.sampleRate * 1.8, ac.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < d.length; i++) { q = q * .985 + (Math.random() * 2 - 1) * .12; d[i] = q * Math.exp(-i / d.length * 4) * (1 + .6 * Math.sin(i / 2600)); } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = clamp(.15 + p * .6, .12, .7); s.connect(g).connect(ac.destination); s.start(ac.currentTime + .15); }
-export function vibrer(n) { try { if (vibre && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(n); } catch { /* sans vibreur */ } }
+let finVibre = 0;
+/** Un nouvel appel coupe la vibration en cours : une courte ne remplace donc jamais une plus longue. En dessous de 30 ms, beaucoup de moteurs ne se sentent pas. */
+export function vibrer(n) {
+  if (!vibre || !navigator.vibrate || navigator.userActivation?.hasBeenActive === false) return false;
+  const t = performance.now(), fin = t + [n].flat().reduce((a, b) => a + b, 0); if (fin < finVibre) return true;
+  try { const ok = navigator.vibrate(n); if (ok) finVibre = fin; return ok; } catch { return false; } // sans vibreur
+}

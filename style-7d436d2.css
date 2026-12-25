@@ -11,6 +11,11 @@ h1,h2,p{margin:0}strong,b,h2{font-weight:700}
 #gauche,#instruments{position:absolute;top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;line-height:1.15}
 #gauche{left:var(--g)}#instruments{right:var(--d);text-align:right}
 #score,#vario{font-size:28px;font-variant-numeric:tabular-nums}#vario.monte{color:var(--lagon)}#instruments>span>span+span{margin-left:8px}
+/* jauge de vario : le zéro au milieu, la barre monte ou descend */
+#instruments:has(#jauge-vario:not([hidden])){padding-right:24px}
+#jauge-vario{position:absolute;right:0;top:2px;bottom:2px;width:15px;background:rgba(255,250,240,.78);border:1.6px solid var(--encre);border-radius:7px 8px 6px 8px;overflow:hidden}
+#jauge-vario::after{content:"";position:absolute;left:0;right:0;top:calc(50% - .8px);height:1.6px;background:var(--encre)}
+#jauge-vario i{position:absolute;left:0;right:0;top:0;height:50%;transform-origin:bottom;transform:scaleY(0);transition:transform .12s linear;background:#7d879b}#jauge-vario.monte i{background:var(--lagon)}#jauge-vario.chute i{background:var(--rouge)}
 #orage{color:#4a4d73}#orage.pres{color:var(--rouge)}
 #actifs{display:flex;gap:6px;margin-top:4px}#actifs div{display:flex;align-items:center;gap:2px}#actifs i{display:block}
 #milieu{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;width:46%;text-align:center}
@@ -54,10 +59,9 @@ nav{display:flex;gap:clamp(4px,1vw,8px)}nav button{flex:1 1 auto;padding:6px 4px
 .rang{display:flex;gap:8px}.rang button{flex:1}
 .colonnes{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;font-size:14px}.colonnes p+p{margin-top:7px}.colonnes ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}.colonnes li{display:flex;align-items:center;gap:8px}.colonnes i{flex:none}
 .choix{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}.choix label{display:flex;align-items:center;gap:8px;min-height:44px}.choix select{margin-left:auto;padding:6px 10px;max-width:60%}.choix input{width:22px;height:22px;accent-color:var(--lagon)}
-#infos{font-size:13px}
+#infos,#aide-vib{font-size:13px}#aide-vib:empty{display:none}
 #attente,#tourne{z-index:3;position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#e3f2f3;font-size:20px;text-align:center;padding:20px}#attente svg{width:min(400px,80vw)}#attente.fini{display:none}
 #tourne{display:none}@media (orientation:portrait) and (max-width:700px){#tourne{display:flex}}
-#fps{position:fixed;left:50%;bottom:4px;transform:translateX(-50%);font-size:12px;pointer-events:none;background:rgba(255,253,244,.8);border-radius:4px;padding:2px 6px;white-space:nowrap}
 @media (max-width:620px){.colonnes,.choix{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){#annonces .vive{animation-name:fondu}@keyframes fondu{0%,80%{opacity:1}100%{opacity:0}}}
 /* scores : la liste défile, ma ligne reste collée en bas */
