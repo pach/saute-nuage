@@ -56,28 +56,28 @@ async function habiller(p, s = scene) {
 function encaisser() { if (!jeu) return; hangar.gagner(jeu.v.plumes - (jeu.paye || 0)); jeu.paye = jeu.v.plumes; }
 
 // ---- taille et qualité : la résolution baisse d'elle-même quand le téléphone peine
-const NIV = [2, 1.5, 1.1, .8, .6]; let niv = 0, detail = 2, bride = 1;
+const NIV = [2, 1.5, 1.1, .8, .6]; let niv = 0, detail = 2;
 function qualite() { const petit = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 8) <= 4; niv = reglages.qualite === 'basse' ? 3 : reglages.qualite === 'haute' ? 0 : petit ? 2 : 0; detail = niv > 2 ? 1 : 2; }
 function taille() { const l = innerWidth, h = innerHeight; if (!l || !h || !R) return; const k = Math.min(devicePixelRatio || 1, NIV[niv]); ecranJeu.width = Math.round(l * k); ecranJeu.height = Math.round(h * k); W = HT * l / h; R.taille(W, HT); scene?.largeur(W); }
-const fps = { n: 0, t: 0, cumul: 0, nb: 0, mini: 0, long: 0, js: 0 };
-function mesurer(ms, js) {
-  fps.nb++; fps.cumul += ms; fps.js += js; fps.long = Math.max(fps.long, ms); if (fps.cumul < 900) return; const moy = fps.cumul / fps.nb; if (etat === 'jeu') fps.mini = fps.mini ? Math.min(fps.mini, 1000 / fps.long) : 1000 / fps.long;
-  if (reglages.qualite !== 'haute' && moy > 21.5 && etat !== 'charge') { fps.mal = (fps.mal || 0) + 1; if (fps.mal > 1) { fps.mal = 0; if (niv < NIV.length - 1) { niv++; if (niv > 2) detail = 1; taille(); } else detail = 0; } } else fps.mal = 0;
-  if (reglages.fps) $('fps').textContent = `${Math.round(1000 / moy)} images/s, plus bas ${Math.round(fps.mini) || '…'}, calcul ${(fps.js / fps.nb).toFixed(1)} ms, image ×${Math.min(devicePixelRatio || 1, NIV[niv])}, ${R.genre}${bride > 1 ? ', bridé ÷' + bride : ''}`; fps.nb = fps.cumul = fps.long = fps.js = 0;
+const cadence = { nb: 0, cumul: 0, mal: 0 };
+function mesurer(ms) {
+  cadence.nb++; cadence.cumul += ms; if (cadence.cumul < 900) return; const moy = cadence.cumul / cadence.nb; cadence.nb = cadence.cumul = 0;
+  if (reglages.qualite === 'haute' || moy <= 21.5) { cadence.mal = 0; return; }
+  if (++cadence.mal > 1) { cadence.mal = 0; if (niv < NIV.length - 1) { niv++; if (niv > 2) detail = 1; taille(); } else detail = 0; }
 }
 
 // ---- ce que le vol annonce
 const SAUVE = { 'Dans les arbres': 'Sauvé des arbres !', 'Dans les câbles': 'Sauvé des câbles !', 'À l’eau !': 'Sauvé de l’eau !', 'Terrain impossible': 'Sauvé d’un mauvais terrain !', 'Contre la pente': 'Sauvé de la pente !', 'Décroché trop haut': 'Sauvé du décrochage !', 'Trop vite': 'Sauvé d’un posé trop rapide !', 'Trop dur': 'Sauvé d’un posé trop dur !' };
 const DIT = {
-  figure: d => { ui.annonce(mode === 'arcade' ? `${d.nom} +${d.pts}` : d.nom); son.note([523, 659, 784], .2, .07); son.vibrer(20); },
+  figure: d => { ui.annonce(mode === 'arcade' ? `${d.nom} +${d.pts}` : d.nom); son.note([523, 659, 784], .2, .07); son.vibrer(40); },
   plume: d => { son.note(d.or ? [784, 1047] : [880], .12, .06); if (d.or) ui.annonce(mode === 'arcade' ? `Plume d’or +${d.pts}` : 'Plume d’or', 'petite or'); },
-  bonus: d => { ui.annonce(d === 'secours' ? 'Secours en réserve : il te sauvera d’un crash' : d === 'secours-deja' ? 'Secours déjà en réserve' : ui.BONUS[d].nom, d === 'secours' ? 'bon longue' : 'bon'); son.note([440, 554, 659, 880], .25, .07); son.vibrer(30); },
+  bonus: d => { ui.annonce(d === 'secours' ? 'Secours en réserve : il te sauvera d’un crash' : d === 'secours-deja' ? 'Secours déjà en réserve' : ui.BONUS[d].nom, d === 'secours' ? 'bon longue' : 'bon'); son.note([440, 554, 659, 880], .25, .07); son.vibrer(40); },
   brise: s => ui.annonce(s < 0 ? 'Le vent vient de face' : s ? 'Vent dans le dos' : 'Le vent tombe', 'petite'),
-  secours: d => { ui.annonce(SAUVE[d] || 'Sauvé du crash !', 'bon longue'); son.note([392, 523, 784], .3, .08); son.vibrer([60, 40, 60]); }, orage: () => son.vibrer([60, 60, 60]), cran: () => son.vibrer(25), envol: () => son.vibrer(15),
-  decroche: () => son.vibrer([60, 40, 120]), ferme: () => son.vibrer([40, 30, 40, 30, 120]), fin: f => { son.taire(); son.vibrer(f.ok ? 40 : [80, 60, 160]); if (f.ok) son.note([523, 659, 784, 1047], .35, .08); },
+  secours: d => { ui.annonce(SAUVE[d] || 'Sauvé du crash !', 'bon longue'); son.note([392, 523, 784], .3, .08); son.vibrer([60, 40, 60]); }, orage: () => son.vibrer([60, 60, 60]), cran: () => son.vibrer(40), envol: () => son.vibrer(40),
+  decroche: () => son.vibrer([60, 40, 120]), ferme: () => son.vibrer([40, 30, 40, 30, 120]), fin: f => { son.taire(); son.vibrer(f.ok ? 60 : [80, 60, 160]); if (f.ok) son.note([523, 659, 784, 1047], .35, .08); },
 };
 const dire = (k, d) => DIT[k]?.(d);
-const saluer = f => { ui.annonce(phrase(f), 'bon'); son.note([659, 784, 988], .25, .08); son.vibrer(30); }; // fanion dépassé : aucun point, et le record ne se gagne qu'au posé
+const saluer = f => { ui.annonce(phrase(f), 'bon'); son.note([659, 784, 988], .25, .08); son.vibrer(40); }; // fanion dépassé : aucun point, et le record ne se gagne qu'au posé
 
 // ---- en ligne : jamais pendant un vol, et tout échec est silencieux
 const libre = () => etat === 'accueil' || finVue, MODES = ['arcade', 'balade'];
@@ -103,7 +103,7 @@ function lancer(m) {
   jeu = Object.assign(creerVol(ix, m, graine, dire, hangar.reglage(p)), { graine, couple: coupleDe(p) }); horloge = creerHorloge(jeu); vol = { ...jeu, v: horloge.vue }; // vol : ce que la scène dessine
   const miens = [[jeu.couple, false], ['*', true]].map(([c, toutes]) => ({ sorte: 'moi', pseudo: 'Moi', metres: meilleureDistance(m, c)?.metres ?? 0, toutes }));
   fanions = grouper(reunir(miens, enligne.reperes(m, jeu.couple), enligne.identite()?.pseudo ?? null)); scene.poserFanions(fanions); // ils ne bougent plus jusqu'au prochain vol
-  scene.caler(jeu.v); finVue = false; fps.mini = 0; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille();
+  scene.caler(jeu.v); finVue = false; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille();
 }
 function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; encaisser(); son.taire(); relacher(); ui.ecran('pause'); }
 function reprendre() { if (etat !== 'pause') return; son.ouvrir(); etat = 'jeu'; ui.ecran('jeu'); veille(); }
@@ -112,7 +112,7 @@ function pleinEcran() { if (!toucher || document.fullscreenElement || matchMedia
 let verrou = null; async function veille() { try { if (!verrou || verrou.released) verrou = await navigator.wakeLock?.request('screen'); } catch { /* écran non maintenu */ } }
 
 // ---- commandes
-const crans = n => { n = clamp(n, 0, 3); if (n === jeu.cmd.frein) return; jeu.geste(n); ui.cran(n); son.vibrer(n === 3 ? 28 : 9); };
+const crans = n => { n = clamp(n, 0, 3); if (n === jeu.cmd.frein) return; jeu.geste(n); ui.cran(n); son.vibrer(n === 3 ? 50 : 30); };
 let doigt = null;
 function relacher() { if (jeu) { for (const c of [5, 7, 0]) jeu.geste(c); ui.cran(0); } doigt = null; $('acc').classList.remove('bas'); $('tourner').classList.remove('bas'); }
 {
@@ -137,23 +137,24 @@ function flotter(dt) {
 }
 const peindre = o => { const menu = etat === 'accueil'; scene.dessiner(menu ? jeu : vol, menu ? T : horloge.t, { menu, detail, jour: mode === 'balade' || menu ? jourDe(menu ? T : jeu.v.reel) : null, ...o }); };
 function boucle(ms) {
-  requestAnimationFrame(boucle); const reel = ms - avant; avant = ms; if (etat === 'charge' || !scene) return; const t0 = performance.now(), dt = Math.min(.1, reel / 1000);
+  requestAnimationFrame(boucle); const reel = ms - avant; avant = ms; if (etat === 'charge' || !scene) return; const dt = Math.min(.1, reel / 1000);
   if (etat === 'accueil') for (let reste = dt; reste > 0; reste -= 1 / 45) flotter(Math.min(reste, 1 / 45));
   if (etat === 'jeu') { const loin = jeu.v.max; horloge.avancer(dt); if (!jeu.v.remorque) franchis(fanions, loin, jeu.v.max).forEach(saluer); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   peindre();
   if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); annoncerRang(publier(f)); } }
-  const cout = performance.now() - t0; if (bride > 1) { const but = t0 + cout * bride; while (performance.now() < but); }
-  if (reel < 500) mesurer(reel, cout);
+  if (reel < 500) mesurer(reel);
 }
 
 // ---- réglages, installation
-function appliquer() { document.body.dataset.mains = reglages.mains; son.regler(reglages.son, reglages.vib); $('fps').hidden = !reglages.fps; ui.garder(); }
-for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-fps', 'fps']]) { $(id).checked = reglages[k]; $(id).onchange = e => { reglages[k] = e.target.checked; appliquer(); }; }
-$('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); }; $('r-bride').onchange = e => { bride = +e.target.value; qualite(); taille(); };
+/** Cocher la case fait vibrer tout de suite. Le navigateur ne dit pas si Android a bloqué la vibration : on donne les causes. */
+function essayerVibreur() { $('aide-vib').textContent = !reglages.vib ? '' : son.vibrer(200) ? 'Rien senti ? Android bloque les vibrations quand le téléphone est en silencieux, et parfois si le retour tactile est désactivé dans ses réglages.' : 'Ce navigateur ne sait pas faire vibrer le téléphone. Sur Android, essaie Chrome.'; }
+function appliquer() { document.body.dataset.mains = reglages.mains; son.regler(reglages.son, reglages.vib); ui.garder(); }
+for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-jauge', 'jauge']]) { $(id).checked = reglages[k]; $(id).onchange = e => { reglages[k] = e.target.checked; appliquer(); if (k === 'vib') essayerVibreur(); }; }
+$('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); };
 const ouvrir = n => { etat = etat === 'accueil' ? 'accueil' : etat; ui.ecran(n); };
 $('b-hangar').onclick = () => { comptoir.ouvrir(); ouvrir('hangar'); }; $('quitter-hangar').onclick = () => { comptoir.fermer(); ui.ecran('accueil'); echanger(); };
-$('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); ouvrir('scores'); }; $('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; pseudo.ouvrirReglages(echanger); ouvrir('reglages'); };
+$('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); ouvrir('scores'); }; $('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; $('aide-vib').textContent = ''; pseudo.ouvrirReglages(echanger); ouvrir('reglages'); };
 document.querySelectorAll('.retour').forEach(b => b.onclick = () => ui.ecran('accueil')); document.querySelectorAll('.menu').forEach(b => b.onclick = accueil);
 $('m-arcade').onclick = () => lancer('arcade'); $('m-balade').onclick = () => lancer('balade'); $('b-pause').onclick = pause; $('reprendre').onclick = reprendre; $('recommencer').onclick = () => lancer(mode); $('rejouer').onclick = rejouer;
 $('recharger').onclick = () => reparer().catch(() => { $('infos').textContent = 'Pas de réseau : rien n’a été effacé.'; });
