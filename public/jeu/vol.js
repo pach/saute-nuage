@@ -11,6 +11,8 @@ export const CRANS = [
   { nom: 'Bras hauts', b: 0, om: 1.55 }, { nom: 'Poids des mains', b: .3, om: 2.05 },
   { nom: 'Mousquetons', b: .65, om: 2.75 }, { nom: 'Sous les fesses', b: 1, om: 3 },
 ];
+/** L'accélérateur : lâché, premier barreau, deuxième barreau. */
+export const BARREAUX = [0, .6, 1];
 const GRAV = 82, HISSE = 215, RAS = 16, HOMME = 33; // RAS : l'aile s'enfonce sans décrocher ; HOMME : taille du pilote debout, un décrochage plus bas se pose bien
 const CRASH = -.25; // un crash coûte un quart du score, et la distance
 
@@ -19,7 +21,7 @@ const NEUTRE = { v: 1, chute: 1, tour: 1, vire: 1, res: 1, marge: 1 };
 /** aile : caractéristiques de la voile et de la sellette portées (voir hangar.js). */
 export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   const regle = MODES[mode], arcade = mode === 'arcade', m = creerMonde(ix, regle, graine), sol = m.sol;
-  const cmd = { frein: 0, acc: false, tourne: false };
+  const cmd = { frein: 0, acc: 0, tourne: false };
   const v = {
     ph: 'attente', mode, x: -610, h: 0, v: 0, vs: 0, vsb: 7, res: 0, tang: 0, th: 0, om: 0, bank: 0, b: 0, acc: 0, arme: true, gonf: 0, dep: 0, run: 0, sens: 1, cible: null, appui: 0,
     temps: 0, reel: 0, tl: 0, max: 0, dec: false, tdec: 0, rel: 0, ferme: 0, tacc: 0, deb: 1, msg: '', fin: null, orage: null, avale: false, zd: 0, air: null,
@@ -90,7 +92,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   function voler(dt, t) {
     const g = sol(v.x), alt = v.h - g, bas = alt < 30 && m.pente(v.x, v.h) < 8, a = m.lireAir(v.x, v.h, t); v.air = a; const dOr = v.orage == null ? 1e9 : v.x - v.orage, asp = st01(330, 60, dOr) * Math.min(1, Math.max(0, alt - 25) / 60);
     v.msg = ''; for (const k of ['bulle', 'vent', 'aimant', 'sauf']) if (v[k] > 0) v[k] -= dt;
-    v.b += (CRANS[cmd.frein].b - v.b) * Math.min(1, dt * 9); if (!cmd.acc) v.arme = true; v.acc += ((cmd.acc && v.arme && cmd.frein < 3 ? 1 : 0) - v.acc) * Math.min(1, dt * 5);
+    v.b += (CRANS[cmd.frein].b - v.b) * Math.min(1, dt * 9); if (!cmd.acc) v.arme = true; v.acc += ((v.arme && cmd.frein < 3 ? BARREAUX[cmd.acc] : 0) - v.acc) * Math.min(1, dt * 5);
     if (cmd.frein > 1) v.tfrein = v.reel; // lever le pouce au dernier moment ne gâche pas le posé
     // décrochage : mains sous les fesses trop longtemps
     if (v.dec) { v.tdec += dt; if (cmd.frein < 2 && v.tdec > .6) { v.rel += dt; if (v.rel > .35) { v.dec = false; v.tdec = 0; v.rel = 0; v.v = 70; v.sortie = v.reel; } } else v.rel = 0; v.msg = 'Décrochage : relâche les freins !'; }
@@ -140,10 +142,11 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   // ---- pas fixes et gestes : de quoi refaire le vol à l'identique (rejeu.js)
   let n = 0; const journal = [];
   function avancer() { n++; pas(PAS, n * PAS); }
-  /** c : 0 à 3, cran de frein ; 4 et 5, accélérateur tenu puis lâché ; 6 et 7, tourner tenu puis lâché. Noté avec son pas jusqu'à la fin du vol compté. */
+  /** c : 0 à 3, cran de frein ; 4, 8 et 5, accélérateur au premier barreau, au deuxième, puis lâché ; 6 et 7, tourner tenu puis lâché. Noté avec son pas jusqu'à la fin du vol compté. */
   function geste(c) {
-    if (c < 4 ? cmd.frein === c : c === 4 ? cmd.acc : c === 5 ? !cmd.acc : c === 6 ? cmd.tourne || v.ph !== 'vol' : !cmd.tourne) return;
-    if (!v.fin && !v.remorque) journal.push([n, c]); if (c < 4) cmd.frein = c; else if (c < 6) cmd.acc = c === 4; else if (c === 6) presser(); else lacher();
+    const barreau = c === 4 ? 1 : c === 8 ? 2 : c === 5 ? 0 : null;
+    if (c < 4 ? cmd.frein === c : barreau != null ? cmd.acc === barreau : c === 6 ? cmd.tourne || v.ph !== 'vol' : !cmd.tourne) return;
+    if (!v.fin && !v.remorque) journal.push([n, c]); if (c < 4) cmd.frein = c; else if (barreau != null) cmd.acc = barreau; else if (c === 6) presser(); else lacher();
   }
 
   function pas(dt, t) { bouger(dt, t); v.zoom = zoomVers(v.zoom, v.h - sol(v.x), dt); }

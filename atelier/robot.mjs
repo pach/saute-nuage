@@ -7,7 +7,7 @@ export function volRobot(ix, mode, graine, couple, duree) {
     const haut = v.h - j.monde.sol(v.x), fini = v.reel > duree - 90; j.geste(5);
     if (!fini && v.air?.th > 5 && v.h < 420) { if (!enroule) { j.geste(6); j.geste(1); enroule = true; } return; }
     if (enroule) { j.geste(7); enroule = false; } if (fini && haut > 40) { j.geste(2); return; } const u = r(); j.geste(haut < 40 ? 2 : haut < 90 ? 1 : u < .15 ? 3 : u < .5 ? 1 : 0);
-    if (Math.cos(v.th) < 0 && v.cible == null) { j.geste(6); j.geste(7); } if (haut > 160 && r() < .3) j.geste(4);
+    if (Math.cos(v.th) < 0 && v.cible == null) { j.geste(6); j.geste(7); } if (haut > 160 && r() < .3) j.geste(r() < .5 ? 4 : 8);
   };
   while (!v.fin && v.reel < duree * 9) { if (j.n >= suite) { suite = j.n + 6 + Math.floor(r() * 14); decider(); } j.avancer(); }
   return j;
@@ -19,7 +19,7 @@ export function volFou(ix, mode, graine, couple, duree, { patient = false, vise 
   const demi = () => faire([6, 6], [7, s(.4)]);
   const manoeuvres = [
     () => faire([0, entre(.5, 2.5)]), () => faire([1, entre(.5, 2)]),
-    () => faire([0, 0], [4, entre(1, 4)], [5, 0], [2, entre(.4, 1)], [0, s(.5)]), // accélérer, puis ressource
+    () => faire([0, 0], [r() < .5 ? 4 : 8, entre(1, 4)], [5, 0], [2, entre(.4, 1)], [0, s(.5)]), // accélérer, puis ressource
     () => faire([2, 0], [6, entre(4, 7)], [7, 0], [0, s(.5)]), // spirale
     () => faire([1, 0], [6, 6], [7, s(.9)], [6, 6], [7, s(1.2)]), // wingover
     () => faire([3, entre(.6, 2)], [0, s(1.2)]), // décrochage

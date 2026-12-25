@@ -3,13 +3,18 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 import { creerVol, LIMITE, PAS } from '../public/jeu/vol.js'; import { coder, decoder, rejouer, PAS_MAXI } from '../public/jeu/rejeu.js';
 import { creerHorloge } from '../public/jeu/horloge.js'; import { COUPLES, reglage } from '../public/jeu/ailes.js'; import { volRobot } from './robot.mjs';
 const ix = JSON.parse(readFileSync(new URL('../public/img/index.json', import.meta.url))), bilan = j => [j.v.fin, j.v.x, j.v.h, j.n];
-test('codage des gestes', () => { const g = [[0, 4], [66, 1], [66, 0], [2000, 6], [2017, 7]]; assert.equal(coder(g), 'E1uBA1hqGhH'); assert.deepEqual(decoder(coder(g)), g); assert.equal(coder([]), ''); assert.deepEqual(decoder(''), []); });
+test('codage des gestes', () => { const g = [[0, 4], [66, 1], [66, 0], [2000, 6], [2017, 7], [2017, 8]]; assert.equal(coder(g), 'E1uBA1hqGhHI'); assert.deepEqual(decoder(coder(g)), g); assert.equal(coder([]), ''); assert.deepEqual(decoder(''), []); });
 for (const mode of ['arcade', 'balade']) test('rejeu exact, ' + mode, () => COUPLES.forEach((couple, i) => {
   const j = volRobot(ix, mode, 1 + i * 137, couple, mode === 'arcade' ? 80 : 150), vol = { mode, graine: 1 + i * 137, couple, gestes: coder(j.journal) };
   assert.ok(j.v.fin, couple); assert.deepEqual(bilan(rejouer(ix, vol)), bilan(j), couple);
 }));
 test('un geste sans effet n’est pas noté', () => { const j = creerVol(ix, 'arcade', 4, () => {}); j.geste(0); j.geste(5); j.geste(6); j.geste(7); assert.deepEqual(j.journal, []); j.geste(4); j.geste(4); assert.deepEqual(j.journal, [[0, 4]]); });
-test('plus de geste noté après la fin, mais les mains remontent', () => { const j = volRobot(ix, 'arcade', 21, 'martinet+cocon', 80), n = j.journal.length; j.geste(4); j.geste(3); j.geste(5); j.geste(0); assert.equal(j.journal.length, n); assert.deepEqual([j.cmd.acc, j.cmd.frein], [false, 0]); });
+test('deux barreaux : le premier accélère et fait chuter moins que le deuxième', () => {
+  const essai = c => { const j = creerVol(ix, 'balade', 4, () => {}); Object.assign(j.v, { ph: 'vol', x: 900, h: 2000, v: 64 }); j.avancer(); j.geste(c); for (let i = 0; i < 300; i++) j.avancer(); return j; }, [repos, un, deux] = [5, 4, 8].map(essai);
+  assert.ok(repos.v.v + 10 < un.v.v && un.v.v + 10 < deux.v.v, [repos.v.v, un.v.v, deux.v.v].join()); assert.ok(repos.v.vsb < un.v.vsb && un.v.vsb < deux.v.vsb, [repos.v.vsb, un.v.vsb, deux.v.vsb].join());
+  deux.geste(4); assert.equal(deux.cmd.acc, 1); deux.geste(5); assert.equal(deux.cmd.acc, 0); assert.deepEqual(deux.journal.map(q => q[1]), [8, 4, 5]);
+});
+test('plus de geste noté après la fin, mais les mains remontent', () => { const j = volRobot(ix, 'arcade', 21, 'martinet+cocon', 80), n = j.journal.length; j.geste(4); j.geste(3); j.geste(5); j.geste(0); assert.equal(j.journal.length, n); assert.deepEqual([j.cmd.acc, j.cmd.frein], [0, 0]); });
 test('après un treuil, le journal reste celui du vol compté', () => {
   const j = volRobot(ix, 'balade', 1, 'duvet+assise', 150), vol = { mode: 'balade', graine: 1, couple: 'duvet+assise', gestes: coder(j.journal) }, avant = j.v.fin; j.treuiller(); while (j.v.ph !== 'vol') j.avancer(); j.geste(2); assert.equal(j.cmd.frein, 2);
   assert.equal(coder(j.journal), vol.gestes); assert.deepEqual(rejouer(ix, vol).v.fin, avant);

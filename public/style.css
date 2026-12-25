@@ -31,6 +31,12 @@ h1,h2,p{margin:0}strong,b,h2{font-weight:700}
 #pedales{position:absolute;left:var(--g);bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
 #pedales button{width:112px;height:clamp(58px,23vh,96px);height:clamp(58px,23dvh,96px);background:rgba(255,250,240,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:4px}
 #pedales small{font-size:12px;font-weight:500}#pedales button.bas{background:var(--soleil)}#tourner.eteint{opacity:.45}
+/* accélérateur : bouton « Courir » au sol, curseur à deux barreaux en vol */
+#acc small,#acc i{display:none}
+#pedales #acc.curseur{position:relative;display:grid;grid-template-rows:1fr 1fr;place-items:center;padding:0;height:clamp(104px,38vh,164px);height:clamp(104px,38dvh,164px);background:linear-gradient(transparent calc(50% - .7px),rgba(51,65,92,.45) 0 calc(50% + .7px),transparent 0),rgba(255,250,240,.72);overflow:hidden}
+#acc.curseur>*{z-index:1}#acc.curseur span{grid-row:2}#acc.curseur small{display:block;grid-row:1;line-height:1.1}
+#acc.curseur i{display:block;z-index:0;position:absolute;left:0;right:0;bottom:0;height:50%;transition:transform .08s ease-out}#acc.curseur i::after{content:"";position:absolute;inset:5px 6px;border-radius:14px 17px 13px 18px;background:var(--papier);border:1.6px solid var(--encre)}
+#acc.curseur[data-barreau="1"] i::after{background:var(--soleil)}#acc.curseur[data-barreau="2"] i::after{background:#ff9a4a}#acc.curseur[data-barreau="2"] i{transform:translateY(-100%)}
 #frein{position:absolute;right:var(--d);bottom:max(14px,env(safe-area-inset-bottom));pointer-events:none;display:flex;align-items:center;gap:8px}
 #nom-cran{background:rgba(255,250,240,.78);border-radius:8px;padding:2px 8px;font-size:13px}
 #jauge{position:relative;width:58px;height:min(62vh,300px);height:min(62dvh,300px);display:grid;grid-template-rows:repeat(4,1fr);background:rgba(255,250,240,.72);border:1.6px solid var(--encre);border-radius:20px 24px 19px 26px;overflow:hidden}
