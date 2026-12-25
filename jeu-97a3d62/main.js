@@ -15,7 +15,7 @@ import * as pseudo from './pseudo.js';
 import * as enligne from './enligne.js';
 import { noterVol, meilleureDistance, proposer, rejouable, attente } from './scores.js';
 import { grouper, reunir, franchis, phrase } from './fanions.js';
-const VERSION = '7d436d2'; // numéro inscrit par publier.sh
+const VERSION = '97a3d62'; // numéro inscrit par publier.sh
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
 let ix, R, scene, jeu, horloge, vol, fanions = [], etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
@@ -148,7 +148,10 @@ function boucle(ms) {
 
 // ---- réglages, installation
 /** Cocher la case fait vibrer tout de suite. Le navigateur ne dit pas si Android a bloqué la vibration : on donne les causes. */
-function essayerVibreur() { $('aide-vib').textContent = !reglages.vib ? '' : son.vibrer(200) ? 'Rien senti ? Android bloque les vibrations quand le téléphone est en silencieux, et parfois si le retour tactile est désactivé dans ses réglages.' : 'Ce navigateur ne sait pas faire vibrer le téléphone. Sur Android, essaie Chrome.'; }
+function essayerVibreur() { $('aide-vib').textContent = !reglages.vib ? '' : son.vibrer(200) ? 'Rien senti ? Touche le « i » à côté de Vibrations.' : 'Ce navigateur ne sait pas faire vibrer le téléphone. Sur Android, essaie Chrome.'; }
+// Android ne laisse pas une page ouvrir l'écran du vibreur : on ouvre celui du son, juste au-dessus. S'il refuse aussi, la page reste visible et on le dit.
+$('b-info-vib').onclick = () => { $('info-vib-etat').textContent = ''; $('ouvrir-son').hidden = !/Android/.test(navigator.userAgent); $('info-vib').showModal(); }; $('fermer-info-vib').onclick = () => $('info-vib').close();
+$('ouvrir-son').onclick = () => { $('info-vib-etat').textContent = ''; location.href = 'intent:#Intent;action=android.settings.SOUND_SETTINGS;end'; setTimeout(() => { if (!document.hidden && document.hasFocus()) $('info-vib-etat').textContent = 'Ton téléphone ne laisse pas le jeu ouvrir ses réglages : ouvre-les à la main.'; }, 1500); };
 function appliquer() { document.body.dataset.mains = reglages.mains; son.regler(reglages.son, reglages.vib); ui.garder(); }
 for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-jauge', 'jauge']]) { $(id).checked = reglages[k]; $(id).onchange = e => { reglages[k] = e.target.checked; appliquer(); if (k === 'vib') essayerVibreur(); }; }
 $('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); };
@@ -177,7 +180,7 @@ const echec = async e => {
 };
 
 async function demarrer() {
-  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-7d436d2.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
+  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-97a3d62.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
   await monter(); enligne.relireIdentite(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
   const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };
