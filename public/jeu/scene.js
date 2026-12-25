@@ -11,7 +11,7 @@ export function choisir(o, t) {
   let ps = mod(o.psi + PI / 2, TAU) - PI / 2, bk = o.bank || 0; const mir = ps > PI / 2; if (mir) { ps = PI - ps; bk = -bk; } const p = o.pitch || 0, ph = n => Math.floor(mod(o.pas, TAU) / TAU * n) % n;
   if (o.crash) { const { lieu, t: d } = o.crash, bat = q => Math.floor(q / .3) % 2; return [lieu === 'arbres' ? 'ka0' : lieu === 'cables' ? 'kc0' : lieu === 'eau' ? 'ke' + bat(d) : d < .45 ? 'k' + Math.floor(d / .15) : 'ks' + bat(d - .45), mir]; }
   if (o.sol > .03) return [o.cour ? `g${clamp(Math.round(o.sol * 10), 1, 10)},${ph(4)}` : o.joie ? 'joie' : 's' + clamp(Math.round(o.sol * 12), 1, 12), mir];
-  if (o.cour) return [`r${clamp(Math.round(p / .15), 0, 3)},${ph(6)}`, mir]; if (o.stall) return ['d' + Math.floor(mod(t, .93) / .3101), mir]; if (o.fold) return ['f' + Math.floor(mod(t, .81) / .2701), mir];
+  if (o.cour) return [`r${clamp(Math.round(p / .15), 0, 3)},${ph(6)}`, mir]; if (o.stall) { const d = 'd' + Math.floor(mod(t, .93) / .3101); return o.deb > .25 ? [`b3,${o.deb > .75 ? 1 : 0},1`, mir, d] : [d, mir]; } // décroché près du sol, il reste debout if (o.fold) return ['f' + Math.floor(mod(t, .81) / .2701), mir];
   const n = Math.abs(bk) < .13 ? 0 : Math.sign(bk) * (Math.abs(bk) < .47 || o.ore > .5 ? 1 : 2), k = clamp(Math.round((ps + PI / 2) / PI * NPSI), 0, NPSI), droit = !n && Math.abs(ps - .55) <= .2;
   if (o.ore > .5) { if (!droit) return [`v${n},${k}`, mir, `o${n},${k}`]; if (o.acc > .25) { const i = o.acc > .75 ? 1 : 0; return [`a${i},1`, mir, 'oa' + i]; } const i = proche([-.2, 0, .18], p); return [o.deb > .25 ? `b0,${o.deb > .75 ? 1 : 0},1` : 'c0,' + (i + 1), mir, 'oc' + i]; }
   if (!droit) return [`v${n},${k}`, mir];

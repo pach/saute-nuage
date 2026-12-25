@@ -25,3 +25,6 @@ test('oreilles : la voile se replie, le pilote garde une posture à lui', () => 
   for (let psi = -3; psi < 6; psi += .05) for (const bank of [-1, -.3, 0, .3, 1]) for (const acc of [0, .6, 1]) for (const deb of [0, .5, 1]) for (const pitch of [-.4, 0, .3]) { const [p, , v] = choisir({ psi, bank, acc, deb, pitch, b: 0, ore: 1 }, 0); assert.ok(pil[p], 'pilote ' + p); assert.ok(voile[v], 'voile ' + v); }
   assert.equal(choisir({ psi: .55, b: 0, ore: 0 }, 0)[2], undefined);
 });
+test('décrochage : voile en décrochage, pilote debout près du sol et assis plus haut', () => {
+  assert.deepEqual(choisir({ psi: .55, stall: true, deb: 1, b: 1 }, 0), ['b3,1,1', false, 'd0']); assert.deepEqual(choisir({ psi: .55, stall: true, deb: 0, b: 1 }, 0), ['d0', false]);
+});
