@@ -8,9 +8,9 @@ export { bilan };
 export function empreinte() { const h = createHash('sha256'); for (const f of ['calcul', 'outils', 'gabarit', 'ailes', 'monde', 'vol', 'rejeu']) h.update(lire(`../public/jeu/${f}.js`)); return h.update(JSON.stringify([ix.TR, ix.CL, ix.sols, ix.montagne])).digest('hex'); }
 /** Ce que les vols de référence doivent montrer, tous réunis. */
 export const SITUATIONS = ['Wingover', 'Ressource', 'Spirale', 'Au nuage', 'Vol de pente', 'Rase-mottes', 'Au ras des câbles', 'Sous les câbles', 'Crête frôlée', 'Plume d’or', 'plume', 'dorée', 'bulle', 'vent', 'aimant', 'secours', 'eclaircie', 'or',
-  'secours ouvert', 'orage', 'brise', 'decroche', 'ferme', 'oreilles', 'aile passée devant', 'Avalé par l’orage', 'Dans les arbres', 'Dans les câbles', 'À l’eau !', 'Terrain impossible', 'Contre la pente', 'Décroché trop haut', 'Trop vite', 'Trop dur', 'En plein dans la cible !', 'Sur la cible', 'Posé au sommet', 'Bien posé', 'Hors terrain', 'arrondi', '60 minutes'];
+  'secours ouvert', 'orage', 'brise', 'decroche', 'ferme', 'ferme frontale', 'ferme rouleaux', 'engage', 'abattee', 'oreilles', 'aile passée devant', 'Avalé par l’orage', 'Dans les arbres', 'Dans les câbles', 'À l’eau !', 'Terrain impossible', 'Contre la pente', 'Décroché trop haut', 'Trop vite', 'Trop dur', 'En plein dans la cible !', 'Sur la cible', 'Posé au sommet', 'Bien posé', 'Hors terrain', 'arrondi', '60 minutes'];
 /** Range dans vus ce que le vol annonce, puis sa fin. */
-const guetter = vus => (quoi, d) => { vus.add(quoi === 'figure' ? d.nom : quoi === 'plume' ? d.or ? 'dorée' : 'plume' : quoi === 'bonus' ? d : quoi === 'secours' ? 'secours ouvert' : quoi === 'fin' ? d.titre : quoi); if (quoi === 'fin' && d.txt.startsWith('Arrondi')) vus.add('arrondi'); };
+const guetter = vus => (quoi, d) => { vus.add(quoi === 'figure' ? d.nom : quoi === 'plume' ? d.or ? 'dorée' : 'plume' : quoi === 'bonus' ? d : quoi === 'secours' ? 'secours ouvert' : quoi === 'fin' ? d.titre : quoi === 'ferme' && d ? 'ferme ' + d : quoi); if (quoi === 'fin' && d.txt.startsWith('Arrondi')) vus.add('arrondi'); };
 /** Tout ce qui arrive pendant un vol de référence : figures, ramassages, incidents, fin. */
 export function temoins({ mode, graine, couple, gestes }) {
   const vus = new Set(), [voile, sellette] = couple.split('+'), l = decoder(gestes), j = creerVol(ix, mode, graine, guetter(vus), reglage({ voile, sellette })); let i = 0;
@@ -33,7 +33,7 @@ function fabriquer() {
   for (const mode of MODES) COUPLES.forEach((couple, i) => { for (let graine = 5000 + i; ; graine += COUPLES.length) { const j = volFou(ix, mode, graine, couple, 20 + i % 5 * 15); if (j.v.fin) { garder(mode, graine, couple, j); break; } } }); // un vol casse-cou par couple et par mode
   for (let graine = 1; graine < 20 && !vus.has('60 minutes'); graine++) { const j = volFou(ix, 'balade', graine, 'duvet+assise', 60, { patient: true }); if (!j.v.fin && j.km()) garder('balade', graine, 'duvet+assise', j); }
   for (let graine = 1; graine < 200 && !vus.has('Avalé par l’orage'); graine++) { const couple = COUPLES[graine % COUPLES.length], j = volRobot(ix, 'arcade', graine, couple, 500); if (j.v.fin?.lieu === 'orage') garder('arcade', graine, couple, j); }
-  chercher(200, 'Sous les câbles', fou(1, { vise: 'cables' })); chercher(200, 'À l’eau !', fou(9000, { vise: 'lac' })); chercher(1500, 'En plein dans la cible !', fou(1, { vise: 'atterro' })); chercher(1000, '', fou(6000));
+  chercher(200, 'Sous les câbles', fou(1, { vise: 'cables' })); chercher(200, 'À l’eau !', fou(9000, { vise: 'lac' })); chercher(1500, 'En plein dans la cible !', fou(1, { vise: 'atterro' })); chercher(1500, 'Sur la cible', fou(3000, { vise: 'atterro' })); chercher(1000, '', fou(6000));
   if (manque().length) console.error('Sans témoin : ' + manque().join(', '));
   writeFileSync(FICHIER, JSON.stringify({ regles: REGLES, empreinte: empreinte(), vols }).replaceAll('{"mode"', '\n{"mode"') + '\n'); console.log(`${vols.length} vols, règles ${REGLES}`);
 }

@@ -15,6 +15,8 @@ export const CRANS = [
 export const BARREAUX = [0, .6, 1];
 /** Oreilles faites : chute ajoutée, vitesse et virage gardés. */
 const OREILLES = { chute: 12, v: .9, vire: .75 };
+/** 360 : un tour avant que l'aile commence à s'engager, puis ce qu'il ajoute une fois engagé à fond. Sortie : fin de la ressource et de l'abattée, en secondes ; sous MIN, rien à payer ; au-dessus de FORT, l'aile fait une fermeture frontale bras hauts. */
+const SPIRALE = { avant: 2 * PI, porte: 10, tour: .5, v: 1.55, chute: 30, bank: 1.05, ressource: 1.3, abattee: 2.9, elan: .7, MIN: .2, FORT: .5 };
 const GRAV = 82, HISSE = 215, RAS = 16, HOMME = 33; // RAS : assez bas pour un arrondi parfait, décroché ou non ; HOMME : taille du pilote debout, un décrochage plus bas se pose bien
 /** Roulé-boulé : sa durée en secondes ; le pilote roule d'autant plus loin, et fait d'autant plus de tours, qu'il arrive vite. */
 export const ROULADE = 1.9;
@@ -27,13 +29,13 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   const regle = MODES[mode], arcade = mode === 'arcade', m = creerMonde(ix, regle, graine), sol = m.sol;
   const cmd = { frein: 0, acc: 0, tourne: false, oreilles: false };
   const v = {
-    ph: 'attente', mode, x: -610, h: 0, v: 0, vs: 0, vsb: 7, res: 0, tang: 0, th: 0, om: 0, bank: 0, b: 0, acc: 0, ore: 0, arme: true, gonf: 0, dep: 0, run: 0, sens: 1, cible: null, appui: 0,
-    temps: 0, reel: 0, tl: 0, max: 0, dec: false, tdec: 0, rel: 0, ferme: 0, tacc: 0, deb: 1, msg: '', fin: null, orage: null, avale: false, zd: 0, air: null,
+    ph: 'attente', mode, x: -610, h: 0, v: 0, vs: 0, vsb: 7, res: 0, tang: 0, th: 0, om: 0, bank: 0, b: 0, acc: 0, ore: 0, spi: 0, sort360: null, arme: true, gonf: 0, dep: 0, run: 0, sens: 1, cible: null, appui: 0,
+    temps: 0, reel: 0, tl: 0, max: 0, dec: false, tdec: 0, rel: 0, ferme: 0, front: false, tfront: 0, repris: 0, demi: false, tacc: 0, troul: 0, deb: 1, msg: '', fin: null, orage: null, avale: false, zd: 0, air: null,
     pts: 0, combo: 1, comboT: 0, plumes: 0, figures: 0, bulle: 0, vent: 0, aimant: 0, secours: 0, sauf: 0, roule: null, hisse: null, remorque: false, gainPente: 0, tPente: 0,
     zoom: 1.9, // la caméra le lit : le pilote dessiné occupe plus de place dans le monde quand elle recule
   };
   v.h = sol(v.x);
-  const suivi = { ras: 0, rasOk: false, ress: 0, vite: 0, tours: 0, demi: -9, plafond: null, passe: null, enroule: 0 };
+  const suivi = { ras: 0, rasOk: false, ress: 0, vite: 0, tours: 0, demi: -9, plafond: null, passe: null, enroule: 0, spire: 0 };
 
   // ---- points
   const deja = [];
@@ -45,7 +47,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
 
   /** lieu : où l'on s'écrase (sol, arbres, cables, eau, orage), vide si le vol est posé. */
   function finir(ok, titre, txt, bonus = ok ? 0 : CRASH, lieu = ok ? '' : 'sol') {
-    if (!ok && v.ph === 'vol' && !v.avale && v.secours) { v.secours = 0; v.sauf = 2.5; v.dec = false; v.ferme = 0; v.tdec = 0; v.h = Math.max(v.h, sol(v.x) + 4); v.vsb = -95; v.vs = -95; v.v = 55; cmd.frein = 0; dire('secours', titre); return; }
+    if (!ok && v.ph === 'vol' && !v.avale && v.secours) { v.secours = 0; v.sauf = 2.5; v.dec = false; v.ferme = 0; v.spi = 0; v.sort360 = null; suivi.spire = 0; v.tdec = 0; v.h = Math.max(v.h, sol(v.x) + 4); v.vsb = -95; v.vs = -95; v.v = 55; cmd.frein = 0; dire('secours', titre); return; }
     cmd.oreilles = false; const total = Math.round((distance() + v.pts) * Math.max(0, 1 + bonus)); v.ph = ok ? 'pose' : 'crash'; v.tl = 0; v.fin = { ok, titre, txt, bonus, lieu, valide: ok && !v.remorque, km: km(), distance: distance(), pts: v.pts, plumes: v.plumes, figures: v.figures, total, temps: v.reel }; dire('fin', v.fin);
   }
 
@@ -59,6 +61,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   function presser() { if (v.ph !== 'vol' || cmd.tourne) return; cmd.tourne = true; v.appui = 0; v.sens = -v.sens; v.depart = Math.round(v.th / PI) * PI; v.cible = null; }
   function lacher() {
     if (!cmd.tourne) return; cmd.tourne = false; if (v.ph !== 'vol') return;
+    if (v.spi > SPIRALE.MIN) v.sort360 = { t: 0, f: v.spi, nu: 0, dit: false }; v.spi = 0; suivi.spire = 0;
     if (v.appui < .3) { v.cible = v.depart + v.sens * PI; if (v.temps - suivi.demi < 2.4) { plus('Wingover', 40); suivi.demi = -9; } else suivi.demi = v.temps; }
     else v.cible = Math.round((v.th + v.sens * .45) / PI) * PI;
   }
@@ -93,6 +96,18 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     }
   }
 
+  /** 360 : il s'engage si l'on tourne sans être porté ; poids des mains ou ascendance, il ralentit sur un tour. Lâché engagé, il se paie : ressource, puis abattée à retenir d'un peu de frein. */
+  function spiraler(dt, a) {
+    if (v.dec && v.front) v.ferme = 0; if (v.dec || v.ferme > 0) { v.spi = 0; v.sort360 = null; suivi.spire = 0; return; }
+    if (cmd.tourne) {
+      const serre = a.th < 4 && a.th + a.pente < SPIRALE.porte && /* un souffle de pente ne porte pas : on descend quand même */ v.ore < .5 && !cmd.oreilles && cmd.frein !== 1; suivi.spire = serre ? suivi.spire + Math.abs(v.om) * dt : Math.max(0, suivi.spire - Math.abs(v.om) * dt * 1.2);
+      const avant = v.spi; if (!serre) v.spi = Math.max(0, v.spi - dt / 2.2); else if (suivi.spire > SPIRALE.avant) v.spi = Math.min(1, v.spi + dt * aile.vire * (cmd.frein ? .8 : .55)); if (avant < .3 && v.spi >= .3) dire('engage');
+    }
+    const s = v.sort360; if (!s) return; s.t += dt; if (s.t > SPIRALE.abattee) { v.sort360 = null; return; } if (s.t < SPIRALE.ressource) return;
+    if (!s.dit) { s.dit = true; dire('abattee'); } if (!cmd.frein) s.nu += dt; // bras hauts, rien ne retient l'aile
+    if (s.f > SPIRALE.FORT && s.nu > .55) { v.ferme = 1; v.front = true; v.tfront = 0; v.repris = 0; v.demi = false; v.sort360 = null; dire('ferme', 'frontale'); }
+  }
+
   function voler(dt, t) {
     const g = sol(v.x), alt = v.h - g, bas = alt < 30 && m.pente(v.x, v.h) < 8, a = m.lireAir(v.x, v.h, t); v.air = a; const dOr = v.orage == null ? 1e9 : v.x - v.orage, asp = st01(330, 60, dOr) * Math.min(1, Math.max(0, alt - 25) / 60);
     v.msg = ''; for (const k of ['bulle', 'vent', 'aimant', 'sauf']) if (v[k] > 0) v[k] -= dt;
@@ -103,21 +118,27 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     if (v.dec) { v.tdec += dt; v.hdec = Math.max(v.hdec, v.h0 - g); if (cmd.frein < 2 && v.tdec > .6) { v.rel += dt; if (v.rel > .35) { v.dec = false; v.tdec = 0; v.rel = 0; v.v = 70; v.sortie = v.reel; } } else v.rel = 0; v.msg = v.hdec > HOMME ? 'Décrochage : relâche les freins !' : 'Décroché près du sol, tiens bon !'; }
     else { v.tdec = cmd.frein === 3 ? v.tdec + dt : Math.max(0, v.tdec - dt * 2); if (v.tdec > .95 * aile.marge) { v.dec = true; v.hdec = alt; v.h0 = v.h; v.tdec = 0; dire('decroche'); } }
     // fermeture : accélérer à fond dans les turbulences ; oreilles faites, l'aile tient mieux
-    if (v.ferme > 0) { v.ferme -= dt * (cmd.frein === 1 || cmd.frein === 2 ? 1.8 : .8); v.msg = 'Fermeture : freine un peu pour rouvrir'; } else { v.tacc = v.acc > .8 && a.agit > .3 && arcade && v.ore < .5 ? v.tacc + dt : Math.max(0, v.tacc - dt); if (v.tacc > 1.2) { v.ferme = 1.4; v.tacc = 0; dire('ferme'); } }
+    if (v.ferme > 0 && v.front) { /* frontale : un peu de frein rouvre une moitié, puis bras hauts rouvre toute la voile ; l'un sans l'autre ne suffit pas */ v.tfront += dt; if (cmd.frein === 1 || cmd.frein === 2) v.repris += dt; v.demi = v.repris > .4; const rend = v.demi && !cmd.frein; if (rend) v.ferme -= dt * 2.2; v.msg = rend ? 'Elle se rouvre !' : v.demi ? 'Une moitié rouverte : bras hauts !' : 'Fermeture frontale : freine un peu !'; }
+    else if (v.ferme > 0) { v.ferme -= dt * (cmd.frein === 1 || cmd.frein === 2 ? 1.8 : .8); v.msg = 'Fermeture : freine un peu pour rouvrir'; } else { v.tacc = v.acc > .8 && a.agit > .3 && v.ore < .5 ? v.tacc + dt : Math.max(0, v.tacc - dt); if (v.tacc > 1.2) { v.ferme = 1.4; v.front = false; v.tacc = 0; dire('ferme'); }
+      // rouleaux, sous le vent d'un relief : bras hauts, rien ne retient l'aile ; accélérée, elle se ferme plus vite
+      v.troul = a.trouble > .4 && !cmd.frein && v.ore < .5 && !v.dec ? v.troul + dt * (1 + v.acc) : Math.max(0, v.troul - dt * 2); if (v.troul > 1) { v.ferme = 1.4; v.front = false; v.troul = 0; v.tacc = 0; dire('ferme', 'rouleaux'); } }
+    spiraler(dt, a); const sortie = v.sort360, plonge = sortie && sortie.t >= SPIRALE.ressource ? sortie.f * (cmd.frein ? .35 : 1) : 0;
     // virage
-    const vif = CRANS[cmd.frein].om * aile.vire * lerp(1, OREILLES.vire, v.ore); let om; if (cmd.tourne) { v.appui += dt; om = v.sens * vif; } else { const but = v.cible ?? Math.round(v.th / PI) * PI, e = but - v.th; om = clamp(e * 5, -vif * 1.25, vif * 1.25); if (Math.abs(e) < .06) v.cible = null; } if (v.dec) om = 0; if (v.ferme > 0) om += 1.1;
-    v.om += (om - v.om) * Math.min(1, dt * 7); v.th += v.om * dt; v.bank += (clamp(v.om / 2.6, -1.1, 1.1) * (Math.abs(v.om) > .4 ? .62 : 0) - v.bank) * Math.min(1, dt * 5);
+    const vif = CRANS[cmd.frein].om * aile.vire * lerp(1, OREILLES.vire, v.ore) * (1 + SPIRALE.tour * v.spi); let om; if (cmd.tourne) { v.appui += dt; om = v.sens * vif; } else { const but = v.cible ?? Math.round(v.th / PI) * PI, e = but - v.th; om = clamp(e * 5, -vif * 1.25, vif * 1.25); if (Math.abs(e) < .06) v.cible = null; } const front = v.ferme > 0 && v.front && !v.demi; if (v.dec || front) om = 0; else if (v.ferme > 0) om += v.front ? .5 : 1.1;
+    v.om += (om - v.om) * Math.min(1, dt * 7); v.th += v.om * dt; v.bank += (lerp(clamp(v.om / 2.6, -1.1, 1.1) * (Math.abs(v.om) > .4 ? .62 : 0), SPIRALE.bank * (Math.sign(v.om) || 1), v.spi) - v.bank) * Math.min(1, dt * 5);
     // polaire : vitesse et chute selon le frein et l'accélérateur
     const f = v.b; let vb = lerp(lerp(64, 27, f), 104, v.acc) * aile.v * lerp(1, OREILLES.v, v.ore), ch = lerp(f < .3 ? lerp(9, 7.2, f / .3) : lerp(7.2, 14, (f - .3) / .7), 22, v.acc) * aile.chute + OREILLES.chute * v.ore + Math.abs(v.om) * 1.9 * aile.tour; if (bas && f > .35) { const k = (f - .35) / .65; vb = lerp(vb, 13, k); ch = lerp(ch, lerp(2.6, 6.5, st01(.7, 1.8, v.tdec)), k); }
-    if (v.dec) { vb = 9; ch = 66; } if (v.ferme > 0) { ch += 26; vb *= .7; }
+    vb *= lerp(1, SPIRALE.v, v.spi); ch += SPIRALE.chute * v.spi; if (sortie) { if (plonge) { vb *= 1 + .45 * plonge; ch += 16 * plonge; } else vb = lerp(vb, 26 * aile.v, sortie.f); }
+    if (v.dec) { vb = 9; ch = 66; } if (front && !v.dec) { vb = 16; ch = 66; } else if (v.ferme > 0) { ch += 26; vb *= .7; }
     // ressource : la vitesse perdue devient de la hauteur, la vitesse reprise se paie
-    const v0 = v.v; v.v += (vb - v.v) * Math.min(1, dt * (bas ? 1.9 : vb < v.v ? 2.6 : 1.25)); const dv = (v.v - v0) / dt; v.tang += (clamp(dv / 105 + a.trouble * .2 * sin(t * 4.3 + v.x * .05), -.45, .36) - v.tang) * Math.min(1, dt * 7);
-    const ech = v.dec || v.ferme > 0 ? 0 : -v0 * dv / GRAV * lerp(.3, 1, st01(8, 60, alt)) * aile.res; v.res += (ech - v.res) * Math.min(1, dt * 9);
-    const monte = a.th + a.pente + a.remous + asp * 75 + (v.bulle > 0 ? 62 : 0); v.vsb += (ch * lerp(1, arcade ? 1.35 : 1.1, st01(20, 80, alt)) * (v.vent > 0 ? .35 : 1) - monte - v.vsb) * Math.min(1, dt * (v.dec ? 4 : v.sauf > 1.5 ? .8 : 3)); v.vs = v.vsb - v.res;
+    const v0 = v.v; v.v += (vb - v.v) * Math.min(1, dt * (bas ? 1.9 : vb < v.v ? 2.6 : 1.25)); const dv = (v.v - v0) / dt; v.tang += (clamp(dv / 105 + .3 * plonge + a.trouble * .2 * sin(t * 4.3 + v.x * .05), -.45, .36) - v.tang) * Math.min(1, dt * 7);
+    const ech = v.dec || v.ferme > 0 ? 0 : -v0 * dv / GRAV * lerp(.3, 1, st01(8, 60, alt)) * aile.res * (sortie && !plonge ? 1 + SPIRALE.elan * sortie.f : 1); v.res += (ech - v.res) * Math.min(1, dt * 9);
+    const monte = a.th + a.pente + a.remous + asp * 75 + (v.bulle > 0 ? 62 : 0); v.vsb += (ch * lerp(1, arcade ? 1.35 : 1.1, st01(20, 80, alt)) * (v.vent > 0 ? .35 : 1) - monte - v.vsb) * Math.min(1, dt * (v.dec || front ? 4 : v.sauf > 1.5 ? .8 : 3)); v.vs = v.vsb - v.res;
     const vx = v.v * cos(v.th) + (v.vent > 0 ? 48 : 0) - asp * 22 + m.vent * 10 * st01(8, 50, alt); /* l'air emporte l'aile : elle dérive avec les thermiques penchés */ v.x += vx * dt; v.h -= v.vs * dt; v.zd += v.v * sin(v.th) * dt; v.zd *= 1 - Math.min(1, dt * (cmd.tourne ? .5 : 2.2));
     if (v.x < -1050) { v.x = -1050; if (cos(v.th) < 0 && v.cible == null) v.cible = Math.round(v.th / PI + 1) * PI; } if (v.reel < LIMITE) v.max = Math.max(v.max, v.x); v.deb += (((v.dec ? v.hdec <= HOMME : alt < 44 && a.pente < 8) ? 1 : 0) - v.deb) * Math.min(1, dt * 3.5);
     figures(dt, alt, a, vx); ramasser(dt);
-    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = alt < HOMME ? 'Tiens le frein jusqu’au sol' : 'Limite du décrochage : trop haut !'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (a.trouble > .4 && cmd.frein < 2) v.msg = 'Air perturbé derrière la crête'; else if (alt < (cmd.oreilles ? 60 : 26) && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = 'Mousquetons pour te poser'; }
+    if (!v.msg && sortie) v.msg = plonge ? 'Abattée : freine un peu !' : 'Ressource : prépare les freins'; if (!v.msg && v.spi > .3) v.msg = cmd.frein === 1 ? 'Le 360 ralentit...' : '360 engagé : poids des mains avant de lâcher';
+    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = alt < HOMME ? 'Tiens le frein jusqu’au sol' : 'Limite du décrochage : trop haut !'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (a.trouble > .3 && !cmd.frein && v.ore < .5) v.msg = 'Rouleaux : freine un peu, l’aile peut se fermer'; else if (a.trouble > .4 && cmd.frein < 2) v.msg = 'Air perturbé derrière la crête'; else if (alt < (cmd.oreilles ? 60 : 26) && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = 'Mousquetons pour te poser'; }
     contact(alt);
   }
 
@@ -149,7 +170,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   }
 
   /** Remise en l'air au treuil depuis l'endroit du posé (mode balade). */
-  function treuiller() { const x = Math.max(v.x, -300); Object.assign(v, { ph: 'treuil', remorque: true, roule: null, tl: 0, fin: null, x, h: sol(x), v: 0, vs: 0, vsb: 0, res: 0, tang: 0, th: Math.round(v.th / (2 * PI)) * 2 * PI, om: 0, bank: 0, b: 0, acc: 0, ore: 0, gonf: 0, dec: false, ferme: 0, cible: null, avale: false, deb: 1, hisse: { x: x + 520, h: sol(x) } }); cmd.frein = 0; cmd.tourne = false; }
+  function treuiller() { const x = Math.max(v.x, -300); Object.assign(v, { ph: 'treuil', remorque: true, roule: null, tl: 0, fin: null, x, h: sol(x), v: 0, vs: 0, vsb: 0, res: 0, tang: 0, th: Math.round(v.th / (2 * PI)) * 2 * PI, om: 0, bank: 0, b: 0, acc: 0, ore: 0, gonf: 0, dec: false, ferme: 0, spi: 0, sort360: null, cible: null, avale: false, deb: 1, hisse: { x: x + 520, h: sol(x) } }); cmd.frein = 0; cmd.tourne = false; suivi.spire = 0; }
 
   // ---- pas fixes et gestes : de quoi refaire le vol à l'identique (rejeu.js)
   let n = 0; const journal = [];

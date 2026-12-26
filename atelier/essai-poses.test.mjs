@@ -35,3 +35,9 @@ test('aile fermée : ses trois images se suivent, et existent', () => {
   const vu = [0, .3, .6].map(t => choisir({ psi: .55, fold: true, b: 0 }, t)[0]); assert.deepEqual(vu, ['f0', 'f1', 'f2']);
   const pil = JSON.parse(readFileSync(new URL('../public/img/pilote-classique-assise.json', import.meta.url))); for (const n of vu) assert.ok(pil[n], n);
 });
+test('360 : au-delà de 48°, l’image à 60°, des deux côtés ; oreilles faites, non', () => {
+  const n = (bank, ore = 0) => choisir({ psi: 0, bank, ore, b: 0 }, 0)[0].split(',')[0]; assert.deepEqual([.3, .62, .9, 1.05, -1.05].map(b => n(b)), ['v1', 'v2', 'v3', 'v3', 'v-3']); assert.equal(n(1.05, 1), 'v1');
+});
+test('fermeture frontale : elle bascule, puis bat', () => {
+  const vu = (t, h = 0) => choisir({ psi: .55, front: { t }, b: 0 }, h); assert.deepEqual([vu(.1), vu(1), vu(1, .3)].map(q => q[2]), ['fr0', 'fr1', 'fr2']); assert.equal(vu(1)[0], 'f0');
+});

@@ -22,6 +22,7 @@ export function volFou(ix, mode, graine, couple, duree, { patient = false, vise 
     () => faire([0, 0], [r() < .5 ? 4 : 8, entre(1, 4)], [5, 0], [2, entre(.4, 1)], [0, s(.5)]), // accélérer, puis ressource
     () => faire([2, 0], [6, entre(4, 7)], [7, 0], [0, s(.5)]), // spirale
     () => faire([1, 0], [6, 6], [7, s(.9)], [6, 6], [7, s(1.2)]), // wingover
+    () => faire([r() < .5 ? 2 : 0, 0], [6, entre(5, 8)], ...(r() < .4 ? [[1, s(2)]] : []), [7, 0], [0, s(.6)], [r() < .5 ? 1 : 0, s(1.5)]), // 360, sortie douce ou brutale, retenue ou non
     () => faire([3, entre(.6, 2)], [0, s(1.2)]), // décrochage
     () => faire([0, 0], [9, entre(1, 4)], ...(r() < .5 ? [[8, entre(1, 2)], [5, 0]] : []), [10, s(.5)]), // oreilles, parfois accélérées
   ];

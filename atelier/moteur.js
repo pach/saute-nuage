@@ -108,7 +108,7 @@ const N3=v=>{ const l=Math.hypot(...v)||1; return v.map(q=>q/l); }, sub=(a,b)=>[
 const LUM=N3([-.5,.78,.42]), NS=30, QT=[0,.03,.1,.24,.45,.7,1], CAM=46;
 const naca=q=>.2969*Math.sqrt(q)-.126*q-.3516*q*q+.2843*q**3-.1036*q**4;
 const st01=(a,b,x)=>{ const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
-const DEF={psi:.55,bank:0,pitch:0,bl:0,br:0,acc:0,stall:0,fold:0,ore:0,elev:.1,lean:0,deb:0,chute:0,pas:0,sol:0,bascule:0,monte:0,tas:'',etoiles:-1,remous:-1};
+const DEF={psi:.55,bank:0,pitch:0,bl:0,br:0,acc:0,stall:0,fold:0,front:0,ore:0,elev:.1,lean:0,deb:0,chute:0,pas:0,sol:0,bascule:0,monte:0,tas:'',etoiles:-1,remous:-1};
 // voile posée : étalée à plat derrière le pilote, sur le dos, bord d'attaque au loin, immobile
 // aile accidentée : en tas au sol, drapée dans un arbre, entortillée sur un câble ou flottante
 const EAU=-2;
@@ -135,6 +135,7 @@ function canopyOuverte(o,t){ // renvoie P(s,q,face) : point de la voile
     let p=[x-q*ch+d*.35, y+n[1]*h-d*n[1]+w, z+n[2]*h-d*n[2]*.6];
     if(MOD.winglet){ const k=st01(.86,1,as)*MOD.winglet*(1-o.ore); p[1]+=k*.95; p[2]-=Math.sign(s)*k*.1; p[0]-=k*.25; }
     if(o.fold){ const k=st01(.12,.5,s)*o.fold; if(k>0){ const a=k*(1.75+Math.sin(t*8)*.12),cz=1.3,cy=6.15,dz=p[2]-cz,dy=p[1]-cy; p=[p[0]-k*1.1*(1-q)-k*.35,cy+dy*Math.cos(a)-dz*Math.sin(a)*.8,cz+dz*Math.cos(a)*.75+dy*Math.sin(a)+k*Math.sin(q*9+s*8)*.16]; } }
+    if(o.front){ const g=Math.sign(s)||1,k=st01(.1,.55,as)*o.front,a=k*(1.7+Math.sin(t*8+g)*.14),cz=1.05*g,cy=6.1,dz=(p[2]-cz)*g,dy=p[1]-cy; p=[p[0]-k*.5+o.front*(.5-q)*.5,cy+(dy*Math.cos(a)-dz*Math.sin(a)*.78)-o.front*(1-q)*(1-q)*.9,cz+g*(dz*Math.cos(a)*.7+dy*Math.sin(a))+k*Math.sin(q*9+s*8)*.14]; } // frontale : le bord d'attaque se rabat, les deux bouts se replient
     const a=-o.pitch-o.acc*.24+o.stall*.62*(1-o.chute)+o.chute*1.6, ca=Math.cos(a),sa=Math.sin(a),Y=p[0]*sa+p[1]*ca,g=st01(.35,1,o.chute); return [p[0]*ca-p[1]*sa+o.acc*.25,lerp(Y,-1.85+.36*(Y+2)+.22*Math.sin(s*13+q*5),g),p[2]*(1-g*.12)]; }; }
 // modèles : silhouette et motif ; les deux couleurs (lagon, corail) sont remplacées dans le jeu
 const MODELES={ duvet:{corde:1,env:1}, choucas:{corde:.76,env:1.17,motif:(s,q)=>q+.22*Math.abs(s),bandes:P=>[[-1,.2,P.b,P.bs],[.2,.29,'#fffaf0','#b3a6bb'],[.29,.86,P.a,P.as],[.86,.94,'#fffaf0','#b3a6bb'],[.94,9,P.a,P.as]]},
@@ -184,7 +185,7 @@ function trace3(cx,cy,S,opt,t){ const o={...DEF,...opt},cp=Math.cos(o.psi),sp=Ma
   const K=1.95,le=o.lean,cu=Math.cos(o.bascule),su=Math.sin(o.bascule),tourne=o.bascule?p=>[p[0]*cu-p[1]*su,p[0]*su+p[1]*cu,p[2]]:p=>p,dirC=p=>dir(tourne(p)),pt=(x,y,z)=>{ const q=tourne([x,y+.1,z]); return o.bascule||o.monte?V([q[0]*K,(q[1]-.1+o.monte)*K,z*K]):V([x*K,y*K,(z+le*(y+.1)*.5)*K]); }; const bk=[o.bl,o.br];
   const stroke3=(a,b,w,col,al=.8,dz=0)=>draw.push({z:(a[2]+b[2])/2+dz,go(){ c.globalAlpha=al; c.strokeStyle=col; c.lineWidth=w; c.beginPath(); c.moveTo(...scr(a)); c.lineTo(...scr(b)); c.stroke(); c.globalAlpha=1; }});
   // suspentes en deux étages, puis élévateurs
-  [-1,1].forEach((sd1,si)=>{ const ris=[pt(.1,.62,sd1*.24),pt(-.06,.6,sd1*.25)]; couche='v'; [[.1,0],[.62,1]].forEach(([q,r])=>{ [.14,.4,.66,.92].forEach(m=>{ const mid=Vs(P(sd1*Math.min(.97,m),q,0)),rr=ris[r],jv=[0,1,2].map(k=>rr[k]+(mid[k]-rr[k])*.6-(k===1?o.sol*.55:0)+(o.stall||o.fold&&sd1>0?Math.sin(m*20+r*3+t*6)*.3*(o.stall+o.fold):0)); stroke3(ris[r],jv,lw*.5,'#4c4a62',.85); [-.1,.1].forEach(d=>stroke3(jv,Vs(P(sd1*Math.max(.03,Math.min(.985,m+d)),q,0)),lw*.42,'#4c4a62',.7)); }); }); couche='p'; stroke3(pt(.02,.1,sd1*.2),ris[0],lw*1.5,'#2f3850',1); stroke3(pt(.02,.1,sd1*.2),ris[1],lw*1.3,'#2f3850',1);
+  [-1,1].forEach((sd1,si)=>{ const ris=[pt(.1,.62,sd1*.24),pt(-.06,.6,sd1*.25)]; couche='v'; [[.1,0],[.62,1]].forEach(([q,r])=>{ [.14,.4,.66,.92].forEach(m=>{ const mid=Vs(P(sd1*Math.min(.97,m),q,0)),rr=ris[r],jv=[0,1,2].map(k=>rr[k]+(mid[k]-rr[k])*.6-(k===1?o.sol*.55:0)+(o.stall||o.front||o.fold&&sd1>0?Math.sin(m*20+r*3+t*6)*.3*(o.stall+o.fold+o.front):0)); stroke3(ris[r],jv,lw*.5,'#4c4a62',.85); [-.1,.1].forEach(d=>stroke3(jv,Vs(P(sd1*Math.max(.03,Math.min(.985,m+d)),q,0)),lw*.42,'#4c4a62',.7)); }); }); couche='p'; stroke3(pt(.02,.1,sd1*.2),ris[0],lw*1.5,'#2f3850',1); stroke3(pt(.02,.1,sd1*.2),ris[1],lw*1.3,'#2f3850',1);
     // commande de frein
     couche='v'; const h=[.16-bk[si]*.1,.72-bk[si]*.95,sd1*(.36+bk[si]*.06)]; [.5,.8].forEach(m=>stroke3(pt(...h),Vs(P(sd1*m,1,0)),lw*.42,'#c14b2c',.75)); }); couche='p';
   // capsule : enveloppe de deux cercles, ombrée par hachures
@@ -239,16 +240,17 @@ const lerp=(a,b,t)=>a+(b-a)*t, mod=(a,b)=>((a%b)+b)%b, clamp=(v,a,b)=>Math.max(a
 const MP=smooth([[-1200,-292],[-900,-286],[-700,-276],[-600,-272],[-500,-262],[-450,-240],[-395,-192],[-320,-138],[-230,-80],[-130,-28],[-45,-3],[0,0]],false,4);
 const ym=x=>{ if(x<=MP[0][0]) return MP[0][1]; let lo=0,hi=MP.length-1; while(hi-lo>1){ const m=(lo+hi)>>1; MP[m][0]<=x?lo=m:hi=m; } const a=MP[lo],b=MP[hi]; return lerp(a[1],b[1],clamp((x-a[0])/((b[0]-a[0])||1),0,1)); };
 const S0V=15, PI=Math.PI, NPSI=16, PIT=[-.4,-.2,0,.18,.36], COM=[0,.3,.65,1], proche=(l,v)=>l.reduce((m,q,i)=>Math.abs(q-v)<Math.abs(l[m]-v)?i:m,0);
-const VIR=[[],[.28,.6],[.6,1]], virage=(n,k)=>{ const [b,f]=VIR[Math.abs(n)]||[]; return {psi:-PI/2+k*PI/NPSI,bank:n?Math.sign(n)*b:0,lean:n?Math.sign(n)*b*.65:0,bl:n<0?f:0,br:n>0?f:0}; };
+const VIR=[[],[.28,.6],[.6,1],[1.05,1]], virage=(n,k)=>{ const [b,f]=VIR[Math.abs(n)]||[]; return {psi:-PI/2+k*PI/NPSI,bank:n?Math.sign(n)*b:0,lean:n?Math.sign(n)*b*.65:0,bl:n<0?f:0,br:n>0?f:0}; };
 function toutesPostures(){ const l={}; const m=(k,o,s=1.45,t=0)=>{ l[k]={o:{psi:.55,...o},s,t}; };
   for(let i=1;i<=12;i++) m('s'+i,{sol:i/12,deb:1,pas:1.2},i===12?2:1.6); m('joie',{sol:1,deb:1,pas:1.2,bl:-.35,br:-.35},2);
   for(let i=1;i<=10;i++) for(let p=0;p<4;p++) m(`g${i},${p}`,{sol:i/10,deb:1,pas:1+p/4*TAU},1.6);
   for(let i=0;i<4;i++) for(let p=0;p<6;p++) m(`r${i},${p}`,{pitch:i*.15,deb:1,pas:1+p/6*TAU},1.8);
   for(let i=0;i<3;i++){ m('d'+i,{stall:.9,bl:1,br:1},1.45,i*.31); m('f'+i,{fold:1},1.45,i*.27); }
+  if(CALQUE==='v'){ m('fr0',{front:.5,pitch:.5}); m('fr1',{front:1,pitch:.62},1.45,.1); m('fr2',{front:1,pitch:.56},1.45,.5); } // frontale : la voile seule
   // accidents : roulé-boulé, sur le dos, dans un arbre, sur un câble, dans l'eau
   [-1,-2.6,-4.2].forEach((b,i)=>m('k'+i,{tas:'sol',bascule:b,monte:-.25,bl:.35,br:.35},1.6)); for(let i=0;i<2;i++){ m('ks'+i,{tas:'sol',bascule:1.5,monte:-.54,bl:.25,br:.1,etoiles:i},1.6); m('ke'+i,{tas:'eau',monte:-.88,bl:.2,br:0,remous:i},1.6); }
   m('ka0',{tas:'arbres'},1.6); m('kc0',{tas:'cables',bascule:.35},1.6);
-  for(let n=-2;n<=2;n++) for(let k=0;k<=NPSI;k++) m(`v${n},${k}`,virage(n,k));
+  for(let n=-3;n<=3;n++) for(let k=0;k<=NPSI;k++) m(`v${n},${k}`,virage(n,k));
   COM.forEach((b,i)=>{ PIT.forEach((p,j)=>m(`c${i},${j}`,{bl:b,br:b,pitch:p-b*.12})); [.5,1].forEach((d,e)=>[-.2,0].forEach((p,j)=>m(`b${i},${e},${j}`,{bl:b,br:b,pitch:p,deb:d,pas:d>.6?1.2:0},1.8))); });
   [.5,1].forEach((a,i)=>[-.2,0,.18].forEach((p,j)=>m(`a${i},${j}`,{acc:a,pitch:p})));
   if(CALQUE==='v'){ for(let n=-1;n<=1;n++) for(let k=0;k<=NPSI;k++) m(`o${n},${k}`,{...virage(n,k),bl:0,br:0,ore:1}); [-.2,0,.18].forEach((p,j)=>m('oc'+j,{pitch:p,ore:1})); [.5,1].forEach((a,i)=>m('oa'+i,{acc:a,ore:1})); } // oreilles : la voile seule, le pilote garde ses postures

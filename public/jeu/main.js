@@ -16,6 +16,7 @@ import * as enligne from './enligne.js';
 import { noterVol, meilleureDistance, proposer, rejouable, attente } from './scores.js';
 import { grouper, reunir, franchis, phrase } from './fanions.js';
 const VERSION = 'dev'; // numéro inscrit par publier.sh
+if (VERSION === 'dev') hangar.toutOuvrir(); // en local, toutes les voiles, sellettes, couleurs et pilotes sont à disposition
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
 let ix, R, scene, jeu, horloge, vol, fanions = [], etat = 'charge', T = 0, ecranJeu = $('jeu'), mode = 'arcade', finVue = false, W = 780;
@@ -74,7 +75,7 @@ const DIT = {
   bonus: d => { ui.annonce(d === 'secours' ? 'Secours en réserve : il te sauvera d’un crash' : d === 'secours-deja' ? 'Secours déjà en réserve' : ui.BONUS[d].nom, d === 'secours' ? 'bon longue' : 'bon'); son.note([440, 554, 659, 880], .25, .07); son.vibrer(40); },
   brise: s => ui.annonce(s < 0 ? 'Le vent vient de face' : s ? 'Vent dans le dos' : 'Le vent tombe', 'petite'),
   secours: d => { ui.annonce(SAUVE[d] || 'Sauvé du crash !', 'bon longue'); son.note([392, 523, 784], .3, .08); son.vibrer([60, 40, 60]); }, orage: () => son.vibrer([60, 60, 60]), cran: () => son.vibrer(40), envol: () => son.vibrer(40),
-  decroche: () => son.vibrer([60, 40, 120]), ferme: () => son.vibrer([40, 30, 40, 30, 120]), fin: f => { son.taire(); son.vibrer(f.ok ? 60 : [80, 60, 160]); if (f.ok) son.note([523, 659, 784, 1047], .35, .08); },
+  decroche: () => son.vibrer([60, 40, 120]), ferme: () => son.vibrer([40, 30, 40, 30, 120]), engage: () => son.vibrer(40), abattee: () => son.vibrer([60, 40, 60]), fin: f => { son.taire(); son.vibrer(f.ok ? 60 : [80, 60, 160]); if (f.ok) son.note([523, 659, 784, 1047], .35, .08); },
 };
 const dire = (k, d) => DIT[k]?.(d);
 const saluer = f => { ui.annonce(phrase(f), 'bon'); son.note([659, 784, 988], .25, .08); son.vibrer(40); }; // fanion dépassé : aucun point, et le record ne se gagne qu'au posé
@@ -151,7 +152,7 @@ function boucle(ms) {
   if (etat === 'jeu') { const loin = jeu.v.max; horloge.avancer(dt); if (!jeu.v.remorque) franchis(fanions, loin, jeu.v.max).forEach(saluer); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   peindre();
-  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : jeu.v.roule ? 3.2 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, noterVol(mode, jeu.couple, f).record); annoncerRang(publier(f)); } }
+  if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : jeu.v.roule ? 3.2 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, !jeu.essai && noterVol(mode, jeu.couple, f).record); annoncerRang(publier(f)); } }
   if (reel < 500) mesurer(reel);
 }
 
@@ -170,6 +171,13 @@ $('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); o
 document.querySelectorAll('.retour').forEach(b => b.onclick = () => ui.ecran('accueil')); document.querySelectorAll('.menu').forEach(b => b.onclick = accueil);
 $('m-arcade').onclick = () => lancer('arcade'); $('m-balade').onclick = () => lancer('balade'); $('b-pause').onclick = pause; $('reprendre').onclick = reprendre; $('recommencer').onclick = () => lancer(mode); $('rejouer').onclick = rejouer;
 $('recharger').onclick = () => reparer().catch(() => { $('infos').textContent = 'Pas de réseau : rien n’a été effacé.'; });
+/** Version locale seulement : un bouton (ou la touche H) pour gagner de la hauteur en vol. Le vol devient un essai : ni score, ni record, ni envoi. */
+if (VERSION === 'dev') {
+  const b = document.createElement('button'), monter = () => { if (etat !== 'jeu' || jeu.v.ph !== 'vol') return; jeu.essai = jeu.v.remorque = true; jeu.v.h += 135; horloge.caler(); };
+  b.id = 'essai-hauteur'; b.type = 'button'; b.textContent = '+200 m'; b.style.cssText = 'position:absolute;left:calc(50% + 40px);top:max(6px,env(safe-area-inset-top));height:44px;min-height:0;padding:0 12px;font-size:16px;pointer-events:auto;touch-action:manipulation;background:rgba(255,250,240,.8)';
+  b.addEventListener('pointerdown', e => { e.preventDefault(); monter(); }); addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat) monter(); }); $('b-pause').parentElement.after(b);
+  new MutationObserver(() => { b.hidden = document.body.dataset.ecran !== 'jeu'; }).observe(document.body, { attributes: true, attributeFilter: ['data-ecran'] });
+}
 let invite = null; const installe = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone; $('b-installer').hidden = installe;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; }); addEventListener('appinstalled', () => { $('b-installer').hidden = true; $('conseil').textContent = 'Installé. Tu peux lancer le jeu depuis l’écran d’accueil.'; });
 $('b-installer').onclick = async () => { if (invite) { const i = invite; invite = null; await i.prompt(); return; } $('conseil').textContent = /iPhone|iPad/.test(navigator.userAgent) ? 'Dans Safari : bouton Partager, puis « Sur l’écran d’accueil ».' : !isSecureContext ? 'Le téléphone refuse l’installation depuis une adresse sans https.' : 'Ouvre le menu du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'; };

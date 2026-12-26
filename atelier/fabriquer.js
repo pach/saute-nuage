@@ -51,9 +51,10 @@ async function vignettes(){ const V=Object.keys(MODELES),L=Object.keys(SELLETTES
   [...V,...L,...P].forEach((k,i)=>{ const v=i<V.length,l=!v&&i<V.length+L.length; c.save(); c.beginPath(); c.rect(i*100,0,100,76); c.clip(); if(v){ MOD=MODELES[k]; CALQUE='v'; const S=10.8/Math.max(1,MOD.env*.9); trace3(i*100+50+(MOD.winglet?3:0),32+S*6+(MOD.winglet?4:0),S,{psi:.75,elev:.3},0); } else { SEL=SELLETTES[l?k:'assise']; PIL=PILOTES[l?'classique':k]; CALQUE='p'; const o=SEL.pod?[SEL.cone?48:36,51,SEL.cone?17.5:20]:[44,52,22]; trace3(i*100+o[0],o[1],o[2],{psi:.6},0); } c.restore(); });
   MOD=MODELES.duvet; PIL=PILOTES.classique; SEL=SELLETTES.assise; CALQUE=null; c=pr; await envoyer('etal.webp',await blob(e,'image/webp',.92)); return {voile:V,sellette:L,pilote:P}; }
 const ranger2=async(nom,calque)=>{ const v=fabriquerVoile(calque); for(let i=0;i<v.pl.length;i++) await envoyer(nom+'-'+i+'.webp',await blob(v.pl[i])); await envoyer(nom+'.json',JSON.stringify(v.v)); dire(nom+' : '+v.pl.length+' planches, coupées : '+(v.bords.join(' ')||'aucune')); return v.pl.length; };
-/** Les voiles seules (?voiles) : le reste des images ne bouge pas. */
-async function voilesSeules(){ const ix=await (await fetch('/img/index.json')).json(); await toutesVoiles(ix); ix.v=Date.now(); await envoyer('index.json',JSON.stringify(ix)); dire('terminé'); window.TERMINE=true; }
+/** Les voiles seules (?voiles), ou avec les pilotes (?ailes) : le reste des images ne bouge pas. */
+async function voilesSeules(){ const ix=await (await fetch('/img/index.json')).json(); await toutesVoiles(ix); if(location.search.includes('ailes')) await tousPilotes(ix); ix.v=Date.now(); await envoyer('index.json',JSON.stringify(ix)); dire('terminé'); window.TERMINE=true; }
 async function toutesVoiles(ix){ ix.voiles={}; for(const k in MODELES){ MOD=MODELES[k]; ix.voiles[k]=await ranger2('voile-'+k,'v'); } MOD=MODELES.duvet; }
+async function tousPilotes(ix){ ix.pilotes={}; for(const k in PILOTES)for(const l in SELLETTES){ PIL=PILOTES[k]; SEL=SELLETTES[l]; ix.pilotes[k+'-'+l]=await ranger2('pilote-'+k+'-'+l,'p'); } PIL=PILOTES.classique; SEL=SELLETTES.assise; }
 async function fabriquer(){ const t0=performance.now(),ix={v:Date.now(),images:{},sols:[],TR,CL}; E=ENVS.midi; D=0; const s=scenery();
   const im={far:s.far,mid:s.mid,'ciel-midi':skyArt(900,360)}; for(const k of ['matin','soir','orage']){ E=ENVS[k]; D=0; im['ciel-'+k]=skyArt(900,360); } E=ENVS.midi; D=0;
   const G=[]; TR.forEach((t,i)=>{ const n=TR.length, plus=[TR[(i+n-1)%n][2],...t,TR[(i+1)%n][0]]; /* les voisins débordent : dessinés aussi, avec le même hasard */ G[i]=terrain(t); im['terre-'+i]=sprite(CL,290,2.4,-300,150,()=>{ LAND_SEED(i); land(plus,CL,0,0,i); }); im['terre-'+i].ox=0; }); im.mont=dessinerMontagne(); im.secours=parachute(); dire('décors dessinés');
@@ -61,9 +62,9 @@ async function fabriquer(){ const t0=performance.now(),ix={v:Date.now(),images:{
   ix.sols=G.map(g=>{ const h=[]; for(let x=0;x<=CL;x+=3) h.push(+(-g.y(Math.min(x,CL-.01))).toFixed(1)); return h; }); ix.montagne=[]; for(let x=-1200;x<=0;x+=4) ix.montagne.push(+(-ym(x)).toFixed(1));
   const o=ranger(objets()); await envoyer('objets.webp',await blob(o.p,'image/webp',.9)); ix.objets=o.v; dire('objets rangés');
   await toutesVoiles(ix);
-  ix.pilotes={}; for(const k in PILOTES)for(const l in SELLETTES){ PIL=PILOTES[k]; SEL=SELLETTES[l]; ix.pilotes[k+'-'+l]=await ranger2('pilote-'+k+'-'+l,'p'); } PIL=PILOTES.classique; SEL=SELLETTES.assise;
+  await tousPilotes(ix);
   ix.etal=await vignettes();
   const tt=titreDe('c'); await envoyer('titre.webp',await blob(tt.e,'image/webp',.92));
   for(const n of [192,512]) await envoyer('icone-'+n+'.png',await blob(icones('c',n),'image/png'));
   await envoyer('index.json',JSON.stringify(ix)); dire('terminé en '+((performance.now()-t0)/1000).toFixed(0)+' s'); window.TERMINE=true; }
-if(/go|voiles/.test(location.search)) (location.search.includes('voiles')?voilesSeules:fabriquer)().catch(e=>{ dire('ERREUR '+e.stack); window.TERMINE='erreur'; });
+if(/go|voiles|ailes/.test(location.search)) (/voiles|ailes/.test(location.search)?voilesSeules:fabriquer)().catch(e=>{ dire('ERREUR '+e.stack); window.TERMINE='erreur'; });
