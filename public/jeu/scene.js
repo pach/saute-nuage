@@ -59,6 +59,18 @@ export function creerScene(R, art) {
   // souffle du vent qui remonte une pente : la seule indication visible du vol de pente
   function souffles(m, t) { const { face, X0: x0, PAS } = m.mesurePente, d = m.vent < 0 ? 1 : -1, fo = Math.min(1, Math.abs(m.vent) * 1.2); if (fo < .1) return; const a = cam.x - W / 2 / cam.z, b = cam.x + W / 2 / cam.z; for (let x = Math.ceil(a / 34) * 34; x < b; x += 34) { const i = Math.floor(((x < 0 ? x : mod(x, m.LONG)) - x0) / PAS); if (i < 0 || i >= face.length || face[i] * d < .3) continue; const pe = face[i] * d; for (let k = 0; k < 2; k++) { const u = mod(t * .42 + x * .0137 + k * .5, 1), xx = x + d * (16 - u * 34), h = m.sol(xx) + 9 + k * 15 + u * 26, X = sx(xx), Y = sy(h); trait('trait', X + d * 13 * cam.z, sy(h - 17 * pe), X, Y, 4.2, .9 * fo * Math.sin(u * PI) * Math.min(1, pe * 1.5), [255, 255, 250]); } } }
 
+  // au-dessus des crêtes, des filets d'air de plus en plus larges ; derrière elles, des rouleaux qui s'éloignent
+  function filets(m, t, detail) {
+    const fo = Math.min(1, Math.abs(m.vent) * 1.2), s = m.vent < 0 ? 1 : -1; if (fo < .1) return; const g = W / 2 / cam.z;
+    const ligne = (n, pt, ep, al, c) => { let [px, py] = pt(0); for (let i = 1; i <= n; i++) { const [x, y] = pt(i / n); trait('fil', sx(px), sy(py), sx(x), sy(y), ep, al, c); px = x; py = y; } };
+    for (const c of m.cretes) { const tour = c.x < 0 ? 0 : Math.max(0, Math.round((cam.x - c.x) / m.LONG)), X = c.x + tour * m.LONG; if (Math.abs(X - cam.x) > g + 300) continue;
+      for (let j = 0; j < 5; j++) { const d = 14 + j * c.haut * .19, { axe, large } = m.panache(d), u = mod(t * .3 + j * .37, 1), al = .85 * fo * c.force * Math.sin(u * PI) * (1 - .12 * j);
+        ligne(6, q => { const e = 1.1 - u * .9 - q * .75, h = c.h + d - .45 * large * Math.max(0, e + .3) ** 2; return [X + s * (axe + e * large), h]; }, 5.5, al, [255, 255, 250]); }
+      for (let j = 0; j < (detail > 1 ? 5 : 3); j++) { const u = mod(t * .16 + j * .381, 1), d = 25 + u * c.sillage * .75, x = X - s * d, r = 11 + 6 * mod(j * .618, 1), h = Math.max(m.sol(x) + r + 8, c.h - d * .35 - 12 - 26 * mod(j * .618, 1)), a0 = t * 2.6 + j * 2;
+        ligne(9, q => { const a = a0 + q * 7.5, k = r * (.2 + .8 * q); return [x - s * Math.cos(a) * k, h + Math.sin(a) * k]; }, 4.5, .9 * m.trouble(x, h) ** .5 * Math.sin(u * PI), [92, 122, 184]); }
+    }
+  }
+
   // manche à air : couchée par le vent, pendante quand il tombe
   function manche(m, x, h, L, t) { const X = sx(x); if (X < -60 || X > W + 60) return; const w = m.vent, f = Math.min(1, Math.abs(w) * 1.15), an = lerp(1.5, .1, f) + Math.sin(t * (3 + 5 * f) + x) * (.03 + .06 * f), Y = sy(m.sol(x) + h), s = w < 0 ? -1 : 1, l = L * cam.z; trait('manche', X, Y, X + s * Math.cos(an) * l, Y + Math.sin(an) * l, l * 18 / 44, 1); }
 
@@ -84,7 +96,7 @@ export function creerScene(R, art) {
     const g = W / 2 / z, i0 = Math.max(0, Math.floor((cam.x - g) / m.CL)), i1 = Math.floor((cam.x + g) / m.CL); for (let i = i0; i <= i1; i++) { const s = im['terre-' + mod(i, m.TR.length)]; R.img(s, 0, 0, s.w, s.h, sx(i * m.CL), sy(150), m.CL * z + .7, 290 * z); }
     if (sx(60) > 0) { const s = im.mont; R.img(s, 0, 0, s.w, s.h, sx(0) - s.ox * z, base - s.oy * z, s.w * z, s.h * z); } const yb = base + 137 * z; if (yb < HT) rect(0, yb, W, HT - yb, [143, 180, 90]);
     if (jour) { const c = { matin: [255, 214, 160, .13], midi: [0, 0, 0, 0], soir: [255, 128, 70, .2] }, A = c[jour.a], B = c[jour.b], k = jour.k, q = A[3] * (1 - k) + B[3] * k; if (q > .01) rect(0, 0, W, HT, k > .5 && B[3] ? B : A[3] ? A : B, q); } else if (sombre > .02) rect(0, 0, W, HT, [58, 60, 100], sombre * .3);
-    if (detail) souffles(m, t);
+    if (detail) { souffles(m, t); filets(m, t, detail); }
     manche(m, -500, 41, 28, t); for (let i = i0; i <= i1; i++) m.TR[mod(i, m.TR.length)].forEach((k, n) => { if (k === 'atterro') manche(m, i * m.CL + n * 300 + 246, 53, 40, t); });
 
     if (!menu) planter(m);

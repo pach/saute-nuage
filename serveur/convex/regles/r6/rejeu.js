@@ -3,7 +3,7 @@ import { creerVol, LIMITE } from './vol.js';
 import { reglage } from './ailes.js';
 
 /** À augmenter dès qu'un réglage du vol change : voir atelier/regles.mjs. */
-export const REGLES = 4;
+export const REGLES = 6;
 /** 90 minutes, préparation au sol comprise. */
 export const PAS_MAXI = 324000;
 
