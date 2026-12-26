@@ -16,6 +16,8 @@ export const BARREAUX = [0, .6, 1];
 /** Oreilles faites : chute ajoutée, vitesse et virage gardés. */
 const OREILLES = { chute: 12, v: .9, vire: .75 };
 const GRAV = 82, HISSE = 215, RAS = 16, HOMME = 33; // RAS : assez bas pour un arrondi parfait, décroché ou non ; HOMME : taille du pilote debout, un décrochage plus bas se pose bien
+/** Roulé-boulé : sa durée en secondes ; le pilote roule d'autant plus loin, et fait d'autant plus de tours, qu'il arrive vite. */
+export const ROULADE = 1.9;
 const CRASH = -.25; // un crash coûte un quart du score, et la distance
 
 const NEUTRE = { v: 1, chute: 1, tour: 1, vire: 1, res: 1, marge: 1 };
@@ -27,7 +29,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   const v = {
     ph: 'attente', mode, x: -610, h: 0, v: 0, vs: 0, vsb: 7, res: 0, tang: 0, th: 0, om: 0, bank: 0, b: 0, acc: 0, ore: 0, arme: true, gonf: 0, dep: 0, run: 0, sens: 1, cible: null, appui: 0,
     temps: 0, reel: 0, tl: 0, max: 0, dec: false, tdec: 0, rel: 0, ferme: 0, tacc: 0, deb: 1, msg: '', fin: null, orage: null, avale: false, zd: 0, air: null,
-    pts: 0, combo: 1, comboT: 0, plumes: 0, figures: 0, bulle: 0, vent: 0, aimant: 0, secours: 0, sauf: 0, hisse: null, remorque: false, gainPente: 0, tPente: 0,
+    pts: 0, combo: 1, comboT: 0, plumes: 0, figures: 0, bulle: 0, vent: 0, aimant: 0, secours: 0, sauf: 0, roule: null, hisse: null, remorque: false, gainPente: 0, tPente: 0,
     zoom: 1.9, // la caméra le lit : le pilote dessiné occupe plus de place dans le monde quand elle recule
   };
   v.h = sol(v.x);
@@ -132,15 +134,22 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     const vh = Math.abs(v.v * cos(v.th)); // chaque raté dit sa vraie cause
     const chute = v.dec || v.reel - (v.sortie ?? -9) < 2.5; // l'aile vole encore mal juste après un décrochage
     if (chute && v.hdec > HOMME) return finir(false, 'Décroché trop haut', 'Attends d’être à moins d’un pilote du sol pour décrocher.');
-    if (!chute && vh > 47) return finir(false, 'Trop vite', 'Freine avant de toucher.');
+    if (!chute && vh > 47) { finir(false, 'Trop vite', 'Roulé-boulé ! Freine avant de toucher.'); if (v.fin) { const loin = vh * ROULADE / 2; v.roule = { x: v.x, sens: Math.sign(cos(v.th)) || 1, loin, tours: Math.round(loin / 26), fait: 0, bute: false }; } return; } // le secours a pu le sauver
     if (!chute && v.vs > (v.reel - (v.tfrein ?? -9) < .6 ? 17 : 8.8)) return finir(false, 'Trop dur', 'Freine un peu plus tôt pour amortir.');
     const doux = cmd.frein === 3 && vh < 24 && (!chute || v.hdec < RAS) ? .1 : 0, poser = (t, x, bonus) => finir(true, t, doux ? 'Arrondi parfait, au bord du décrochage : +10 %.' : chute ? 'Posé au décrochage, juste au-dessus du sol.' : x, bonus + doux);
     const d = Math.abs(mx - 165); if (k === 'atterro' && d < 13) poser( 'En plein dans la cible !', 'Posé parfait.', .5); else if (k === 'atterro' && d < 36) poser( 'Sur la cible', 'Beau posé.', .25); else if (k === 'crete' && s > sommet(v.x) - 9) poser('Posé au sommet', 'Quelle vue.', .3); else if (k === 'atterro') poser('Bien posé', 'Vol validé.', .1);
     else finir(true, 'Hors terrain', chute ? 'Posé au décrochage, juste au-dessus du sol.' : !arcade ? 'Vol validé.' : doux ? 'Bel arrondi, mais loin du terrain : pas de bonus.' : 'Vol validé, sans points d’atterrissage.');
   }
 
+  /** Emporté par son élan, il roule au sol en ralentissant ; l'eau ou une paroi l'arrête. Ne compte pas dans la distance. */
+  function rouler() {
+    const r = v.roule, u = Math.min(1, v.tl / ROULADE), x = r.x + r.sens * r.loin * u * (2 - u), mx = mod(x, 300); r.fait = u * (2 - u);
+    if ((m.type(x) === 'lac' && mx > 38 && mx < 262) || (sol(x + 12 * r.sens) - sol(x)) / 12 > .8) r.bute = true; if (!r.bute) v.x = x;
+    v.h = sol(v.x) + 6 * (1 - u) * Math.abs(sin(PI * r.tours * r.fait));
+  }
+
   /** Remise en l'air au treuil depuis l'endroit du posé (mode balade). */
-  function treuiller() { const x = Math.max(v.x, -300); Object.assign(v, { ph: 'treuil', remorque: true, tl: 0, fin: null, x, h: sol(x), v: 0, vs: 0, vsb: 0, res: 0, tang: 0, th: Math.round(v.th / (2 * PI)) * 2 * PI, om: 0, bank: 0, b: 0, acc: 0, ore: 0, gonf: 0, dec: false, ferme: 0, cible: null, avale: false, deb: 1, hisse: { x: x + 520, h: sol(x) } }); cmd.frein = 0; cmd.tourne = false; }
+  function treuiller() { const x = Math.max(v.x, -300); Object.assign(v, { ph: 'treuil', remorque: true, roule: null, tl: 0, fin: null, x, h: sol(x), v: 0, vs: 0, vsb: 0, res: 0, tang: 0, th: Math.round(v.th / (2 * PI)) * 2 * PI, om: 0, bank: 0, b: 0, acc: 0, ore: 0, gonf: 0, dec: false, ferme: 0, cible: null, avale: false, deb: 1, hisse: { x: x + 520, h: sol(x) } }); cmd.frein = 0; cmd.tourne = false; }
 
   // ---- pas fixes et gestes : de quoi refaire le vol à l'identique (rejeu.js)
   let n = 0; const journal = [];
@@ -164,7 +173,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     else if (v.ph === 'treuil') { v.gonf = Math.min(1, v.gonf + dt / 1.2); v.msg = 'Treuil : laisse-toi hisser'; if (v.gonf >= 1) { const k = st01(1.2, 2.4, v.tl); v.v += (40 - v.v) * Math.min(1, dt * 2); v.x += v.v * dt; v.h += 74 * k * dt; v.vs = -74 * k; v.tang += (-.3 * k - v.tang) * Math.min(1, dt * 4); v.deb += ((v.h - sol(v.x) < 40 ? 1 : 0) - v.deb) * Math.min(1, dt * 3); if (v.h - v.hisse.h > HISSE) { v.ph = 'vol'; v.tl = 5; v.vsb = -20; v.v = 58; v.hisse = null; dire('envol'); } } }
     else if (v.ph === 'vol') voler(dt, t);
     else if (v.avale) { v.msg = ''; v.h += 150 * dt; v.x -= 70 * dt; v.th += 5.5 * dt; v.bank = .7; v.tang = .2 * sin(v.tl * 9); v.deb = 0; }
-    else { v.msg = ''; v.v *= 1 - Math.min(1, dt * 5); v.bank *= 1 - Math.min(1, dt * 5); v.th += (Math.round(v.th / PI) * PI - v.th) * Math.min(1, dt * 6); v.zd *= 1 - Math.min(1, dt * 3); const pendu = v.fin.lieu === 'arbres' || v.fin.lieu === 'cables'; v.deb += ((pendu ? 0 : 1) - v.deb) * Math.min(1, dt * 8); if (pendu) return; const s = sol(v.x); if (v.h > s) v.h = Math.max(s, v.h - 60 * dt); } // accroché, il reste là-haut
+    else { v.msg = ''; v.v *= 1 - Math.min(1, dt * 5); v.bank *= 1 - Math.min(1, dt * 5); v.th += (Math.round(v.th / PI) * PI - v.th) * Math.min(1, dt * 6); v.zd *= 1 - Math.min(1, dt * 3); const pendu = v.fin.lieu === 'arbres' || v.fin.lieu === 'cables'; v.deb += ((pendu ? 0 : 1) - v.deb) * Math.min(1, dt * 8); if (pendu) return; if (v.roule) return rouler(); const s = sol(v.x); if (v.h > s) v.h = Math.max(s, v.h - 60 * dt); } // accroché, il reste là-haut
   }
   function marcher(dt) { v.x += v.v * dt; v.h = sol(v.x); v.run += v.v * dt * .32; }
   return { v, cmd, monde: m, regle, aile, pas, avancer, geste, journal, get n() { return n; }, presser, lacher, treuiller, total: () => distance() + Math.round(v.pts), km };

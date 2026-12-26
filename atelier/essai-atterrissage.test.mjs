@@ -61,3 +61,14 @@ test('chaque voile a son délai avant de décrocher', () => {
   const delai = voile => { const j = creerVol(ix, 'balade', 4, () => {}, reglage({ voile, sellette: 'assise' })); Object.assign(j.v, { ph: 'vol', x: 900, h: 900, v: 50 }); j.geste(3); while (!j.v.dec) j.avancer(); return j.v.reel; };
   const [toupie, duvet, fusee, albatros] = ['toupie', 'duvet', 'fusee', 'albatros'].map(delai); assert.ok(toupie > duvet + .2 && duvet > fusee + .2 && fusee > albatros, [toupie, duvet, fusee, albatros].join());
 });
+/** Laisse finir le roulé-boulé. */
+const rouler = (x, v, plus = {}) => { const j = toucher(x, { v, ...plus }), de = j.v.x, hs = []; for (let i = 0; i < 180; i++) { j.pas(1 / 60, 61); hs.push(j.v.h - j.monde.sol(j.v.x)); } return { j, de, fait: j.v.x - de, hs }; };
+test('posé trop vite : crash en roulé-boulé, plus loin quand il arrive plus vite', () => {
+  const lent = rouler(60, 52), vite = rouler(60, 95); for (const { j } of [lent, vite]) assert.deepEqual([j.v.ph, j.v.fin.ok, j.v.fin.titre, j.v.fin.bonus], ['crash', false, 'Trop vite', -.25]);
+  assert.ok(lent.fait > 35 && vite.fait > lent.fait + 25, [lent.fait, vite.fait].join()); assert.ok(vite.j.v.roule.tours > lent.j.v.roule.tours && lent.j.v.roule.tours >= 2);
+  assert.ok(vite.hs.every(h => h >= -1e-9 && h < 7)); assert.ok(Math.abs(vite.hs.at(-1)) < 1e-9);
+});
+test('le roulé-boulé suit le sens du vol et ne rallonge pas la distance', () => { const g = rouler(200, 80, { th: Math.PI, max: 200 }); assert.ok(g.fait < -40); const d = rouler(60, 95), km = d.j.v.fin.km; assert.equal(d.j.km(), km); assert.equal(d.j.v.max, d.de); });
+test('le roulé-boulé s’arrête au bord du lac', () => { const b = rouler(4850, 100, { th: Math.PI, h: -5 }); assert.ok(b.j.v.roule.bute); assert.ok(b.j.v.x < 4800 && b.j.v.x >= 4500 + 262, 'x ' + b.j.v.x); });
+test('freiné, ou sauvé par le secours : pas de roulé-boulé', () => { assert.equal(toucher(60).v.roule, null); assert.equal(toucher(60, { v: 80, secours: 1 }).v.roule, null); });
+test('au treuil après un roulé-boulé : il repart normalement', () => { const j = toucher(60, { v: 80 }, 2, 'balade'); for (let i = 0; i < 150; i++) j.pas(1 / 60, 61); j.treuiller(); assert.equal(j.v.roule, null); assert.equal(j.v.ph, 'treuil'); });

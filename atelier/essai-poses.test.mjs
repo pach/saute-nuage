@@ -5,6 +5,9 @@ test('au sol : roulé-boulé, puis sur le dos', () => {
   assert.deepEqual([.05, .2, .35].map(t => pose('sol', t)[0]), ['k0', 'k1', 'k2']);
   assert.deepEqual([.5, .8, 1.1].map(t => pose('sol', t)[0]), ['ks0', 'ks1', 'ks0']);
 });
+test('posé trop vite : il enchaîne les culbutes, puis reste sur le dos', () => {
+  const vu = fait => choisir({ psi: .55, crash: { lieu: 'sol', t: 1, roule: { tours: 2, fait } } }, 1); assert.deepEqual([0, .2, .4, .55, .7, .99].map(f => vu(f)[0]), ['k0', 'k1', 'k2', 'k0', 'k1', 'k2']); assert.equal(vu(.2)[2], 'k2'); assert.match(vu(1)[0], /^ks/);
+});
 test('suspendu, puis dans l’eau', () => { assert.equal(pose('arbres', 1)[0], 'ka0'); assert.equal(pose('cables', 1)[0], 'kc0'); assert.deepEqual([.1, .4].map(t => pose('eau', t)[0]), ['ke0', 'ke1']); });
 test('miroir vers la gauche', () => { assert.equal(pose('sol', 1)[1], false); assert.equal(pose('sol', 1, Math.PI - .55)[1], true); });
 test('images manquantes', () => { const v = { s12: 'debout', ks0: 'dos' }; assert.equal(vueDe(v, 'ks1'), 'dos'); assert.equal(vueDe(v, 'ka0'), 'debout'); });
@@ -27,4 +30,8 @@ test('oreilles : la voile se replie, le pilote garde une posture à lui', () => 
 });
 test('décrochage : voile en décrochage, pilote debout près du sol et assis plus haut', () => {
   assert.deepEqual(choisir({ psi: .55, stall: true, deb: 1, b: 1 }, 0), ['b3,1,1', false, 'd0']); assert.deepEqual(choisir({ psi: .55, stall: true, deb: 0, b: 1 }, 0), ['d0', false]);
+});
+test('aile fermée : ses trois images se suivent, et existent', () => {
+  const vu = [0, .3, .6].map(t => choisir({ psi: .55, fold: true, b: 0 }, t)[0]); assert.deepEqual(vu, ['f0', 'f1', 'f2']);
+  const pil = JSON.parse(readFileSync(new URL('../public/img/pilote-classique-assise.json', import.meta.url))); for (const n of vu) assert.ok(pil[n], n);
 });
