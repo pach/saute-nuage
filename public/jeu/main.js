@@ -103,7 +103,7 @@ function lancer(m) {
   jeu = Object.assign(creerVol(ix, m, graine, dire, hangar.reglage(p)), { graine, couple: coupleDe(p) }); horloge = creerHorloge(jeu); vol = { ...jeu, v: horloge.vue }; // vol : ce que la scène dessine
   const miens = [[jeu.couple, false], ['*', true]].map(([c, toutes]) => ({ sorte: 'moi', pseudo: 'Moi', metres: meilleureDistance(m, c)?.metres ?? 0, toutes }));
   fanions = grouper(reunir(miens, enligne.reperes(m, jeu.couple), enligne.identite()?.pseudo ?? null)); scene.poserFanions(fanions); // ils ne bougent plus jusqu'au prochain vol
-  scene.caler(jeu.v); finVue = false; etat = 'jeu'; ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille();
+  scene.caler(jeu.v); finVue = false; etat = 'jeu'; ui.effacerAnnonces(); ui.cran(0); ui.hud(jeu); ui.ecran('jeu'); veille();
 }
 function pause() { if (etat !== 'jeu' || jeu.v.fin) return; etat = 'pause'; encaisser(); son.taire(); relacher(); ui.ecran('pause'); }
 function reprendre() { if (etat !== 'pause') return; son.ouvrir(); etat = 'jeu'; ui.ecran('jeu'); veille(); }

@@ -52,6 +52,8 @@ export function barreau(n) { $('acc').dataset.barreau = n; $('acc').classList.to
 
 let tour = 0; const lot = [];
 export function annonce(txt, sorte = '') { const z = $('annonces'); let e = lot[tour]; if (!e) { e = lot[tour] = document.createElement('p'); z.append(e); } tour = (tour + 1) % 3; if (sorte.includes('longue')) for (const q of lot) if (q) q.className = ''; e.className = ''; e.textContent = txt; void e.offsetWidth; e.className = 'vive ' + sorte; }
+/** À chaque départ : sans cela, les annonces du vol d'avant se rejoueraient quand l'affichage réapparaît. */
+export function effacerAnnonces() { for (const e of lot) { e.className = ''; e.textContent = ''; } }
 
 export const libelleAtterrissage = f => f.lieu === 'orage' ? 'vol perdu' : f.lieu ? `crash, −${Math.round(-f.bonus * 100)} %` : f.bonus ? `+${Math.round(f.bonus * 100)} %` : 'hors terrain';
 export function fin(jeu, neuf) {
