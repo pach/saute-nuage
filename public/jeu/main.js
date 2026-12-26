@@ -36,7 +36,7 @@ async function monter() {
     im[nom] = t; if (R.genre === 'WebGL') i.close?.(); avance(.1 + .7 * ++n / noms.length, 'Je dessine les montagnes');
   };
   const file = noms.slice(); await Promise.all([1, 2, 3].map(async () => { while (file.length) await poser(file.shift()); })); // trois à la fois : la mémoire des petits téléphones reste sage
-  const s = creerScene(R, { im, objets: ix.objets }); avance(.82, 'Je déplie la voile'); garderobe = {}; await habiller(hangar.porte(), s).catch(() => habiller(hangar.BASE, s)); // sans réseau, la voile de base est toujours là
+  const s = creerScene(R, { im, objets: ix.objets }); avance(.82, 'Je déplie la voile'); garderobe = {}; const lent = setTimeout(avance, 1500, .9, 'Je peigne mes suspentes'); try { await habiller(hangar.porte(), s).catch(() => habiller(hangar.BASE, s)); } finally { clearTimeout(lent); } // sans réseau, la voile de base est toujours là
   scene = s; taille(); if (jeu) { scene.caler(jeu.v, etat === 'accueil'); scene.poserFanions(fanions); } // en pause, le zoom du vol ne bouge pas : il compte dans la simulation
 }
 
