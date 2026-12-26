@@ -4,14 +4,14 @@ import { AILES, SELLETTES, COUPLES } from './ailes.js';
 import { meilleurs, couplesVoles, ancienRecord, attente } from './scores.js';
 import { periodeDe } from './dates.js';
 import * as enligne from './enligne.js';
-let mode = 'arcade', couple = '', qui = 'moi', quand = 'semaine', demande = 0;
+let mode = 'arcade', couple = '', qui = 'moi', quand = 'toujours', demande = 0;
 const el = (n, t, c) => { const e = document.createElement(n); if (t != null) e.textContent = t; if (c) e.className = c; return e; };
 const nom = c => { const [v, s] = c.split('+'); return AILES[v] && SELLETTES[s] ? `${AILES[v].nom} + ${SELLETTES[s].nom}` : c; }, points = n => n.toLocaleString('fr-FR'), jour = d => Number.isFinite(d) ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : '';
 const heure = d => { const q = new Date(d); return `${jour(d)} à ${q.getHours()} h ${String(q.getMinutes()).padStart(2, '0')}`; };
 
-/** Ouvre sur le mode demandé, toujours toutes ailes d'abord. c : le couple porté. Dans la liste : toutes ailes, celles déjà essayées, puis les autres. */
+/** Ouvre sur le mode demandé, toujours toutes ailes et tous les temps d'abord. c : le couple porté. Dans la liste : toutes ailes, celles déjà essayées, puis les autres. */
 export function ouvrir(m, c) {
-  mode = m; couple = '*'; qui = enligne.identite() ? 'tous' : 'moi'; const miens = couplesVoles(); if (!miens.includes(c)) miens.unshift(c);
+  mode = m; couple = '*'; quand = 'toujours'; qui = enligne.identite() ? 'tous' : 'moi'; const miens = couplesVoles(); if (!miens.includes(c)) miens.unshift(c);
   const option = k => { const o = el('option', nom(k)); o.value = k; return o; }, groupe = (t, l) => { const g = el('optgroup'); g.label = t; g.append(...l.map(option)); return g; }, toutes = el('option', 'Toutes ailes'); toutes.value = '*';
   $('couple-scores').replaceChildren(toutes, groupe('Mes ailes', miens), groupe('Les autres', COUPLES.filter(k => !miens.includes(k)))); $('couple-scores').value = couple; montrer();
 }
