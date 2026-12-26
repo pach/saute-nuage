@@ -174,7 +174,7 @@ $('recharger').onclick = () => reparer().catch(() => { $('infos').textContent = 
 /** Version locale seulement : un bouton (ou la touche H) pour gagner de la hauteur en vol. Le vol devient un essai : ni score, ni record, ni envoi. */
 if (VERSION === 'dev') {
   const b = document.createElement('button'), monter = () => { if (etat !== 'jeu' || jeu.v.ph !== 'vol') return; jeu.essai = jeu.v.remorque = true; jeu.v.h += 135; horloge.caler(); };
-  b.id = 'essai-hauteur'; b.type = 'button'; b.textContent = '+200 m'; b.style.cssText = 'position:absolute;left:calc(50% + 40px);top:max(6px,env(safe-area-inset-top));height:44px;min-height:0;padding:0 12px;font-size:16px;pointer-events:auto;touch-action:manipulation;background:rgba(255,250,240,.8)';
+  b.id = 'essai-hauteur'; b.type = 'button'; b.textContent = '+200 m'; b.setAttribute('style', 'position:absolute;left:calc(50% + 40px);top:max(6px,env(safe-area-inset-top));height:44px;min-height:0;padding:0 12px;font-size:16px;pointer-events:auto;touch-action:manipulation;background:rgba(255,250,240,.8)');
   b.addEventListener('pointerdown', e => { e.preventDefault(); monter(); }); addEventListener('keydown', e => { if (e.code === 'KeyH' && !e.repeat) monter(); }); $('b-pause').parentElement.after(b);
   new MutationObserver(() => { b.hidden = document.body.dataset.ecran !== 'jeu'; }).observe(document.body, { attributes: true, attributeFilter: ['data-ecran'] });
 }
