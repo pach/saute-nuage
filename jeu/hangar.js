@@ -25,8 +25,10 @@ export const RAYONS = { voile: AILES, couleur: COULEURS, sellette: SELLETTES, pi
 // ---- la bourse
 const lu = memoire.lire('hangar', {}), sac = { plumes: Math.max(0, Math.floor(+lu?.plumes || 0)), a: {}, porte: {} };
 for (const r in RAYONS) { sac.a[r] = [...new Set([BASE[r], ...(Array.isArray(lu?.a?.[r]) ? lu.a[r] : [])])].filter(k => Object.hasOwn(RAYONS[r], k)); sac.porte[r] = sac.a[r].includes(lu?.porte?.[r]) ? lu.porte[r] : BASE[r]; }
-const garder = () => memoire.ecrire('hangar', sac);
-export const plumes = () => sac.plumes, porte = () => ({ ...sac.porte }), possede = (r, k) => sac.a[r].includes(k);
+let libre = false; const garder = () => memoire.ecrire('hangar', sac);
+/** Version locale seulement (voir main.js) : tout se porte sans rien acheter. Ni les plumes ni les achats ne changent. */
+export function toutOuvrir() { libre = true; for (const r in RAYONS) if (Object.hasOwn(RAYONS[r], lu?.porte?.[r] ?? '')) sac.porte[r] = lu.porte[r]; }
+export const plumes = () => sac.plumes, porte = () => ({ ...sac.porte }), possede = (r, k) => libre || sac.a[r].includes(k);
 export function gagner(n) { if (n > 0) { sac.plumes += n; garder(); } }
 export function porter(r, k) { if (!possede(r, k)) return false; sac.porte[r] = k; garder(); return true; }
 export function acheter(r, k) { const p = RAYONS[r][k].prix; if (possede(r, k) || sac.plumes < p) return false; sac.plumes -= p; sac.a[r].push(k); sac.porte[r] = k; garder(); return true; }
