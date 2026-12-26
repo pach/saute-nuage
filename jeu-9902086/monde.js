@@ -31,7 +31,24 @@ export function creerMonde(ix, regle, graine) {
   const PAS = 10, X0 = -1200, N = Math.round((LONG - X0) / PAS), face = new Float32Array(N), crete = new Float32Array(N), creteG = new Float32Array(N); // sommet à gauche ou à droite, selon le vent
   for (let i = 0; i < N; i++) { const x = X0 + i * PAS; let s = 0, m = 0, g = 0; for (let d = -30; d <= 30; d += 10) s += clamp((sol(x + d - 5) - sol(x + d + 5)) / 10, -1.1, 1.1) / 7; for (let d = -260; d <= 20; d += 10) m = Math.max(m, x + d > X0 ? sol(x + d) : 0); face[i] = Math.abs(s) < .12 ? 0 : s; for (let d = -20; d <= 260; d += 10) g = Math.max(g, sol(x + d)); crete[i] = Math.min(m, 300); creteG[i] = Math.min(g, 300); }
   const cran = x => clamp(Math.floor(((x < 0 ? x : mod(x, LONG)) - X0) / PAS), 0, N - 1);
-  function pente(x, h) { const i = cran(x), f = vent < 0 ? face[i] : -face[i], fo = Math.min(1, Math.abs(vent) * 1.2); if (!f || fo < .05) return 0; const a = h - sol(x), c = vent < 0 ? crete[i] : creteG[i], k = fo * (1 - st01(c + 25, c + 95, h)) * exp(-Math.max(0, a - 45) / 110); return f > 0 ? Math.min(1, f * 1.35) * 30 * k : Math.max(-1, f) * 7 * k; }
+  // Crêtes : le haut de chaque versant assez haut et raide, pour un vent de droite (cote 1) ou de gauche (cote -1)
+  const cretes = { 1: [], '-1': [] };
+  for (const cote of [1, -1]) for (let i = 0; i < N; i++) {
+    if (face[i] * cote <= 0) continue; const de = i; let raideur = 0; while (i < N && face[i] * cote > 0) raideur = Math.max(raideur, face[i++] * cote);
+    const x = X0 + (cote > 0 ? de : i - 1) * PAS, h = sol(x), relief = h - sol(X0 + (cote > 0 ? i - 1 : de) * PAS);
+    if (relief > 50 && raideur > .4) cretes[cote].push({ x, h, relief, force: Math.min(1, raideur * 1.35), haut: 60 + .8 * Math.min(relief, 120), sillage: 2.2 * Math.min(relief, 120) });
+  }
+  const versant = () => vent < 0 ? 1 : -1, souffle = () => Math.min(1, Math.abs(vent) * 1.2);
+  /** Distance à la crête, comptée face au vent : négative derrière elle. Le relief se répète, sauf la montagne de départ. */
+  const amont = (c, x, cote) => { if (c.x < 0) return (x - c.x) * cote; const n = Math.max(0, Math.round((x - c.x) / LONG)); return (x - c.x - n * LONG) * cote; };
+  /** Au-dessus d'une crête, l'air qui monte s'étale : axe et demi-largeur du panache, à la hauteur d au-dessus d'elle. */
+  const panache = d => ({ axe: 30 * (1 - st01(0, 120, d)), large: 40 + .8 * Math.max(0, d) });
+  function auDessus(x, h) { const cote = versant(), libre = st01(18, 48, h - sol(x)); /* au ras du sommet, on peut se poser */ let w = 0; if (!libre) return 0;
+    for (const c of cretes[cote]) { const d = h - c.h; if (d < -20 || d > c.haut) continue; const { axe, large } = panache(d), e = (amont(c, x, cote) - axe) / large; if (Math.abs(e) < 3) w = Math.max(w, 30 * c.force * exp(-e * e) * st01(-20, 20, d) * (1 - st01(c.haut * .5, c.haut, d))); } return w * libre * souffle(); }
+  /** Air perturbé derrière les crêtes, de 0 à 1 : une nappe qui part du sommet et descend avec le versant. */
+  function trouble(x, h) { const cote = versant(); let k = 0; for (const c of cretes[cote]) { const d = -amont(c, x, cote); if (d <= 0 || d >= c.sillage) continue; const bord = c.h + 15 - d * .35; k = Math.max(k, c.force * st01(0, 40, d) * (1 - st01(c.sillage * .6, c.sillage, d)) * (1 - st01(bord - 15, bord + 15, h))); } return k * souffle(); }
+  const pente = (x, h) => { const p = versantSeul(x, h), w = auDessus(x, h); return w > 0 ? Math.max(p, w) : p; };
+  function versantSeul(x, h) { const i = cran(x), f = vent < 0 ? face[i] : -face[i], fo = Math.min(1, Math.abs(vent) * 1.2); if (!f || fo < .05) return 0; const a = h - sol(x), c = vent < 0 ? crete[i] : creteG[i], k = fo * (1 - st01(c + 25, c + 95, h)) * exp(-Math.max(0, a - 45) / 110); return f > 0 ? Math.min(1, f * 1.35) * 30 * k : Math.max(-1, f) * 7 * k; }
 
   // Thermiques : endormis, ils naissent quand on approche, vivent, s'épuisent, puis se reposent
   const thermiques = new Map(), visibles = [];
@@ -51,11 +68,13 @@ export function creerMonde(ix, regle, graine) {
       else { q.att -= dt; if (q.att <= 0) q.etat = 'dort'; }
     }
   }
-  const air = { th: 0, pente: 0, agit: 0, source: null };
+  const air = { th: 0, pente: 0, agit: 0, trouble: 0, remous: 0, source: null };
   function lireAir(x, h, t) {
     let w = 0, ag = 0, src = null, fort = 3; for (const q of visibles) { if (q.k < .02) continue; const d = Math.abs(x - derive(q, h, t)); if (d > 150) continue; const g = q.f * q.k * exp(-(d / q.r) * (d / q.r)) * (1 - st01(q.plafond - 45, q.plafond + 15, h) * .9); w += g; if (g > fort) { fort = g; src = q; } ag = Math.max(ag, (1 - d / 150) * q.k); }
     const a = h - sol(x); w *= lerp(.35, 1, st01(10, 90, a)); const k = type(x); if (k === 'lac' || k === 'foret') w -= 3.5;
-    air.th = w; air.pente = pente(x, h); air.agit = ag; air.source = src; return air;
+    air.th = w; air.pente = pente(x, h); air.trouble = trouble(x, h); air.agit = Math.max(ag, air.trouble); air.source = src;
+    air.remous = air.trouble * (11 * sin(x * .06 + h * .05 - t * 2.3) - 5) * lerp(.25, 1, st01(8, 50, a)); // les rouleaux secouent, et rabattent en moyenne
+    return air;
   }
 
   // Plumes et ballons, posés par tronçon de 900 : toujours les mêmes pour une même graine
@@ -75,5 +94,5 @@ export function creerMonde(ix, regle, graine) {
     return o;
   }
   /** Première zone posable à partir de x, pour le treuil. */
-  return { sol, type, TR, CL, LONG, maj, lireAir, pente, derive, souffler, get vent() { return vent; }, visibles, troncon, thermique, get mesurePente() { return { face, crete, X0, PAS }; } };
+  return { sol, type, TR, CL, LONG, maj, lireAir, pente, trouble, panache, derive, souffler, get vent() { return vent; }, visibles, troncon, thermique, get mesurePente() { return { face, crete, X0, PAS }; }, get cretes() { return cretes[versant()]; } };
 }

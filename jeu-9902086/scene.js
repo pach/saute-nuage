@@ -9,9 +9,9 @@ const proche = (l, v) => { let m = 0; for (let i = 1; i < l.length; i++) if (Mat
 /** Posture la plus proche : [celle du pilote, miroir, celle de la voile si elle diffère] ; le côté gauche est le miroir du droit. */
 export function choisir(o, t) {
   let ps = mod(o.psi + PI / 2, TAU) - PI / 2, bk = o.bank || 0; const mir = ps > PI / 2; if (mir) { ps = PI - ps; bk = -bk; } const p = o.pitch || 0, ph = n => Math.floor(mod(o.pas, TAU) / TAU * n) % n;
-  if (o.crash) { const { lieu, t: d } = o.crash, bat = q => Math.floor(q / .3) % 2; return [lieu === 'arbres' ? 'ka0' : lieu === 'cables' ? 'kc0' : lieu === 'eau' ? 'ke' + bat(d) : d < .45 ? 'k' + Math.floor(d / .15) : 'ks' + bat(d - .45), mir]; }
+  if (o.crash) { const { lieu, t: d, roule: r } = o.crash, bat = q => Math.floor(q / .3) % 2; if (r && r.fait < 1) return ['k' + Math.floor(r.tours * r.fait * 3) % 3, mir, 'k2']; if (r) return ['ks' + bat(d), mir]; /* il roule, l'aile traîne derrière */ return [lieu === 'arbres' ? 'ka0' : lieu === 'cables' ? 'kc0' : lieu === 'eau' ? 'ke' + bat(d) : d < .45 ? 'k' + Math.floor(d / .15) : 'ks' + bat(d - .45), mir]; }
   if (o.sol > .03) return [o.cour ? `g${clamp(Math.round(o.sol * 10), 1, 10)},${ph(4)}` : o.joie ? 'joie' : 's' + clamp(Math.round(o.sol * 12), 1, 12), mir];
-  if (o.cour) return [`r${clamp(Math.round(p / .15), 0, 3)},${ph(6)}`, mir]; if (o.stall) { const d = 'd' + Math.floor(mod(t, .93) / .3101); return o.deb > .25 ? [`b3,${o.deb > .75 ? 1 : 0},1`, mir, d] : [d, mir]; } // décroché près du sol, il reste debout if (o.fold) return ['f' + Math.floor(mod(t, .81) / .2701), mir];
+  if (o.cour) return [`r${clamp(Math.round(p / .15), 0, 3)},${ph(6)}`, mir]; if (o.stall) { const d = 'd' + Math.floor(mod(t, .93) / .3101); return o.deb > .25 ? [`b3,${o.deb > .75 ? 1 : 0},1`, mir, d] : [d, mir]; } /* décroché près du sol, il reste debout */ if (o.fold) return ['f' + Math.floor(mod(t, .81) / .2701), mir];
   const n = Math.abs(bk) < .13 ? 0 : Math.sign(bk) * (Math.abs(bk) < .47 || o.ore > .5 ? 1 : 2), k = clamp(Math.round((ps + PI / 2) / PI * NPSI), 0, NPSI), droit = !n && Math.abs(ps - .55) <= .2;
   if (o.ore > .5) { if (!droit) return [`v${n},${k}`, mir, `o${n},${k}`]; if (o.acc > .25) { const i = o.acc > .75 ? 1 : 0; return [`a${i},1`, mir, 'oa' + i]; } const i = proche([-.2, 0, .18], p); return [o.deb > .25 ? `b0,${o.deb > .75 ? 1 : 0},1` : 'c0,' + (i + 1), mir, 'oc' + i]; }
   if (!droit) return [`v${n},${k}`, mir];
@@ -59,6 +59,18 @@ export function creerScene(R, art) {
   // souffle du vent qui remonte une pente : la seule indication visible du vol de pente
   function souffles(m, t) { const { face, X0: x0, PAS } = m.mesurePente, d = m.vent < 0 ? 1 : -1, fo = Math.min(1, Math.abs(m.vent) * 1.2); if (fo < .1) return; const a = cam.x - W / 2 / cam.z, b = cam.x + W / 2 / cam.z; for (let x = Math.ceil(a / 34) * 34; x < b; x += 34) { const i = Math.floor(((x < 0 ? x : mod(x, m.LONG)) - x0) / PAS); if (i < 0 || i >= face.length || face[i] * d < .3) continue; const pe = face[i] * d; for (let k = 0; k < 2; k++) { const u = mod(t * .42 + x * .0137 + k * .5, 1), xx = x + d * (16 - u * 34), h = m.sol(xx) + 9 + k * 15 + u * 26, X = sx(xx), Y = sy(h); trait('trait', X + d * 13 * cam.z, sy(h - 17 * pe), X, Y, 4.2, .9 * fo * Math.sin(u * PI) * Math.min(1, pe * 1.5), [255, 255, 250]); } } }
 
+  // au-dessus des crêtes, des filets d'air de plus en plus larges ; derrière elles, des rouleaux qui s'éloignent
+  function filets(m, t, detail) {
+    const fo = Math.min(1, Math.abs(m.vent) * 1.2), s = m.vent < 0 ? 1 : -1; if (fo < .1) return; const g = W / 2 / cam.z;
+    const ligne = (n, pt, ep, al, c) => { let [px, py] = pt(0); for (let i = 1; i <= n; i++) { const [x, y] = pt(i / n); trait('fil', sx(px), sy(py), sx(x), sy(y), ep, al, c); px = x; py = y; } };
+    for (const c of m.cretes) { const tour = c.x < 0 ? 0 : Math.max(0, Math.round((cam.x - c.x) / m.LONG)), X = c.x + tour * m.LONG; if (Math.abs(X - cam.x) > g + 300) continue;
+      for (let j = 0; j < 5; j++) { const d = 14 + j * c.haut * .19, { axe, large } = m.panache(d), u = mod(t * .3 + j * .37, 1), al = .85 * fo * c.force * Math.sin(u * PI) * (1 - .12 * j);
+        ligne(6, q => { const e = 1.1 - u * .9 - q * .75, h = c.h + d - .45 * large * Math.max(0, e + .3) ** 2; return [X + s * (axe + e * large), h]; }, 5.5, al, [255, 255, 250]); }
+      for (let j = 0; j < (detail > 1 ? 5 : 3); j++) { const u = mod(t * .16 + j * .381, 1), d = 25 + u * c.sillage * .75, x = X - s * d, r = 11 + 6 * mod(j * .618, 1), h = Math.max(m.sol(x) + r + 8, c.h - d * .35 - 12 - 26 * mod(j * .618, 1)), a0 = t * 2.6 + j * 2;
+        ligne(9, q => { const a = a0 + q * 7.5, k = r * (.2 + .8 * q); return [x - s * Math.cos(a) * k, h + Math.sin(a) * k]; }, 4.5, .9 * m.trouble(x, h) ** .5 * Math.sin(u * PI), [92, 122, 184]); }
+    }
+  }
+
   // manche à air : couchée par le vent, pendante quand il tombe
   function manche(m, x, h, L, t) { const X = sx(x); if (X < -60 || X > W + 60) return; const w = m.vent, f = Math.min(1, Math.abs(w) * 1.15), an = lerp(1.5, .1, f) + Math.sin(t * (3 + 5 * f) + x) * (.03 + .06 * f), Y = sy(m.sol(x) + h), s = w < 0 ? -1 : 1, l = L * cam.z; trait('manche', X, Y, X + s * Math.cos(an) * l, Y + Math.sin(an) * l, l * 18 / 44, 1); }
 
@@ -84,7 +96,7 @@ export function creerScene(R, art) {
     const g = W / 2 / z, i0 = Math.max(0, Math.floor((cam.x - g) / m.CL)), i1 = Math.floor((cam.x + g) / m.CL); for (let i = i0; i <= i1; i++) { const s = im['terre-' + mod(i, m.TR.length)]; R.img(s, 0, 0, s.w, s.h, sx(i * m.CL), sy(150), m.CL * z + .7, 290 * z); }
     if (sx(60) > 0) { const s = im.mont; R.img(s, 0, 0, s.w, s.h, sx(0) - s.ox * z, base - s.oy * z, s.w * z, s.h * z); } const yb = base + 137 * z; if (yb < HT) rect(0, yb, W, HT - yb, [143, 180, 90]);
     if (jour) { const c = { matin: [255, 214, 160, .13], midi: [0, 0, 0, 0], soir: [255, 128, 70, .2] }, A = c[jour.a], B = c[jour.b], k = jour.k, q = A[3] * (1 - k) + B[3] * k; if (q > .01) rect(0, 0, W, HT, k > .5 && B[3] ? B : A[3] ? A : B, q); } else if (sombre > .02) rect(0, 0, W, HT, [58, 60, 100], sombre * .3);
-    if (detail) souffles(m, t);
+    if (detail) { souffles(m, t); filets(m, t, detail); }
     manche(m, -500, 41, 28, t); for (let i = i0; i <= i1; i++) m.TR[mod(i, m.TR.length)].forEach((k, n) => { if (k === 'atterro') manche(m, i * m.CL + n * 300 + 246, 53, 40, t); });
 
     if (!menu) planter(m);
@@ -98,7 +110,7 @@ export function creerScene(R, art) {
     if (v.ph === 'treuil' && v.hisse) { const X = sx(v.hisse.x), Y = sy(m.sol(v.hisse.x)); obj('treuil', X, Y - 8 * z, .55 * z + .2); let ax = px, ay = py + S * .3; for (let i = 1; i <= 8; i++) { const u = i / 8, x = lerp(px, X, u), y = lerp(py + S * .3, Y - 10, u) + Math.sin(u * PI) * 14; trait('fil', ax, ay, x, y, 2.6, .85, [51, 65, 92]); ax = x; ay = y; } }
 
     const sol = !vol && !v.avale, pose = v.ph === 'pose', psi = v.th + .55 * Math.cos(v.th);
-    const o = { psi, crash: v.ph === 'crash' && v.fin.lieu !== 'orage' ? { lieu: v.fin.lieu, t: v.tl } : null, bank: v.bank, b: v.b, acc: sol ? 0 : v.acc, ore: vol ? v.ore : 0, deb: v.deb, cour: v.v > 5 && sol && v.ph !== 'treuil' && !v.fin, sol: v.avale ? 0 : pose ? st01(.35, 1.9, v.tl) : v.ph === 'crash' ? st01(0, 1, v.tl) : sol ? 1 - st01(0, 1, v.gonf) : 0, joie: pose && v.tl > 2.1, stall: v.dec && !sol, fold: v.ferme > 0 && !sol, pitch: v.ph === 'tempo' || v.ph === 'rate' ? v.dep * .45 : v.tang, pas: v.run };
+    const o = { psi, crash: v.ph === 'crash' && v.fin.lieu !== 'orage' ? { lieu: v.fin.lieu, t: v.tl, roule: v.roule } : null, bank: v.bank, b: v.b, acc: sol ? 0 : v.acc, ore: vol ? v.ore : 0, deb: v.deb, cour: v.v > 5 && sol && v.ph !== 'treuil' && !v.fin, sol: v.avale ? 0 : pose ? st01(.35, 1.9, v.tl) : v.ph === 'crash' ? st01(0, 1, v.tl) : sol ? 1 - st01(0, 1, v.gonf) : 0, joie: pose && v.tl > 2.1, stall: v.dec && !sol, fold: v.ferme > 0 && !sol, pitch: v.ph === 'tempo' || v.ph === 'rate' ? v.dep * .45 : v.tang, pas: v.run };
     const pilote = () => { if (v.bulle > 0) obj('halo', px, py - S * 2, 2.1, .5 * Math.min(1, v.bulle), [255, 170, 80]); if (v.aimant > 0) obj('halo', px, py - S, 2.4 + .2 * Math.sin(t * 6), .3, [170, 130, 240]); const sv = v.sauf > 0 && vol ? Math.min(st01(2.5, 2.25, v.sauf), st01(0, .3, v.sauf)) : 0; // le secours s'ouvre, puis l'aile reprend
       if (sv) { const q = im.secours, e = S * .062, l = e * (.35 + .65 * sv); R.img(q, 0, 0, q.w, q.h, px + Math.sin(t * 5) * 2 - q.ox * l, py - S * .7 - q.oy * e * sv, q.w * l, q.h * e * sv); }
       aile(px, py + v.zd * .05, S * (1 + v.zd * .0015), sv ? { psi: .55 * (Math.cos(v.th) < 0 ? -1 : 1) + (Math.cos(v.th) < 0 ? PI : 0), b: 0, pitch: 0 } : o, t, 1, sv > .3); };
