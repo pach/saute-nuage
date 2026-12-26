@@ -11,11 +11,10 @@ h1,h2,p{margin:0}strong,b,h2{font-weight:700}
 #gauche,#instruments{position:absolute;top:max(8px,env(safe-area-inset-top));display:flex;flex-direction:column;line-height:1.15}
 #gauche{left:var(--g)}#instruments{right:var(--d);text-align:right}
 #score,#vario{font-size:28px;font-variant-numeric:tabular-nums}#vario.monte{color:var(--lagon)}#instruments>span>span+span{margin-left:8px}
-/* jauge de vario : le zéro au milieu, la barre monte ou descend */
-#instruments:has(#jauge-vario:not([hidden])){padding-right:24px}
-#jauge-vario{position:absolute;right:0;top:2px;bottom:2px;width:15px;background:rgba(255,250,240,.78);border:1.6px solid var(--encre);border-radius:7px 8px 6px 8px;overflow:hidden}
-#jauge-vario::after{content:"";position:absolute;left:0;right:0;top:calc(50% - .8px);height:1.6px;background:var(--encre)}
-#jauge-vario i{position:absolute;left:0;right:0;top:0;height:50%;transform-origin:bottom;transform:scaleY(0);transition:transform .12s linear;background:#7d879b}#jauge-vario.monte i{background:var(--lagon)}#jauge-vario.chute i{background:var(--rouge)}
+/* jauge de vario : couchée entre la distance et la pause, le zéro au milieu, la barre part à droite en montée, à gauche en descente */
+#jauge-vario{position:absolute;top:max(10px,calc(env(safe-area-inset-top) + 2px));left:max(calc(var(--g) + 140px),calc(50% - 344px));right:calc(50% + 44px);height:28px;background:rgba(255,250,240,.78);border:1.8px solid var(--encre);border-radius:12px 14px 11px 15px;overflow:hidden}
+#jauge-vario::after{content:"";position:absolute;top:0;bottom:0;left:calc(50% - 1.2px);width:2.4px;background:var(--encre)}
+#jauge-vario i{position:absolute;top:0;bottom:0;left:50%;width:50%;transform-origin:left;transform:scaleX(0);transition:transform .12s linear;background:#7d879b}#jauge-vario.monte i{background:var(--lagon)}#jauge-vario.chute i{background:var(--rouge)}
 #orage{color:#4a4d73}#orage.pres{color:var(--rouge)}
 #actifs{display:flex;gap:6px;margin-top:4px}#actifs div{display:flex;align-items:center;gap:2px}#actifs i{display:block}
 #milieu{position:absolute;left:50%;top:max(6px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;width:46%;text-align:center}

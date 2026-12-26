@@ -3,13 +3,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#6fb0dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Saute-nuage">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="icon" href="img/icone-192.png">
-<link rel="stylesheet" href="style-34ca122.css"><script type="module" src="jeu-34ca122/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
+<link rel="stylesheet" href="style-3b6c728.css"><script type="module" src="jeu-3b6c728/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
 <body data-ecran="charge">
 <canvas id="jeu"></canvas>
 
 <div id="hud" hidden>
   <div id="gauche"><strong id="score">0</strong><span id="sous-score"></span><span id="orage" hidden></span><div id="actifs"></div></div>
-  <div id="instruments"><strong id="vario"></strong><span><span id="hauteur"></span> <span id="vitesse"></span></span><span id="brise"></span><div id="jauge-vario" aria-hidden="true" hidden><i></i></div></div>
+  <div id="instruments"><strong id="vario"></strong><span><span id="hauteur"></span> <span id="vitesse"></span></span><span id="brise"></span></div>
+  <div id="jauge-vario" aria-hidden="true" hidden><i></i></div>
   <div id="milieu"><button id="b-pause" type="button" aria-label="Pause"><i></i></button><p id="message" aria-live="polite"></p><b id="combo" hidden></b></div>
   <div id="annonces" aria-hidden="true"></div>
 </div>
@@ -61,7 +62,7 @@
 
 <section id="reglages" class="feuille" hidden><h2>Réglages</h2>
   <div class="choix">
-    <label><input type="checkbox" id="r-son"> Sons</label><div class="avec-info"><label><input type="checkbox" id="r-vib"> Vibrations</label><button id="b-info-vib" class="info" type="button" aria-label="Les vibrations ne marchent pas ?" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><label><input type="checkbox" id="r-jauge"> Jauge de vario quand le son est coupé</label>
+    <label><input type="checkbox" id="r-son"> Sons</label><div class="avec-info"><label><input type="checkbox" id="r-vib"> Vibrations</label><button id="b-info-vib" class="info" type="button" aria-label="Les vibrations ne marchent pas ?" aria-haspopup="dialog"><span aria-hidden="true">i</span></button></div><label><input type="checkbox" id="r-jauge"> Jauge de vario</label>
     <label>Freins <select id="r-mains"><option value="droite">à droite</option><option value="gauche">à gauche</option><option value="une-droite">tout à droite, une main</option><option value="une-gauche">tout à gauche, une main</option></select></label>
     <label>Image <select id="r-qualite"><option value="auto">automatique</option><option value="haute">belle</option><option value="basse">légère</option></select></label>
   </div><p id="aide-vib" role="status"></p><div id="en-ligne"><p id="qui-suis-je"></p><button type="button" id="changer-pseudo"></button><button type="button" id="voir-code">Voir mon code</button><button type="button" id="reprendre-pseudo">J’ai déjà un pseudo</button><button type="button" id="effacer-ligne">Effacer mes données en ligne</button></div><p id="infos"></p><div class="rang"><button class="retour" type="button">Retour</button><button id="recharger" type="button">Tout recharger</button></div></section>
