@@ -97,6 +97,8 @@ input[type=text]{font:inherit;font-size:18px;color:inherit;background:#fff;borde
 /* le bilan laisse voir le pilote posé */
 #fin[data-cote=droit]{left:auto;right:var(--d);transform:translateY(-50%)}#fin[data-cote=gauche]{left:var(--g);transform:translateY(-50%)}
 #aide .retour{position:absolute;top:10px;right:16px}#aide{padding-bottom:10px}#aide .colonnes{font-size:13.5px;line-height:1.25}
+/* seul le texte défile : les bonus et « Retour » restent en place */
+#aide{overflow:hidden}#aide .colonnes{flex:0 1 auto;min-height:0;grid-template-columns:1.6fr 1fr;grid-template-rows:minmax(0,1fr)}#aide .colonnes>*{min-height:0;overflow-y:auto;overscroll-behavior:contain}#aide .colonnes>div{padding-right:8px}#aide .colonnes>div:focus-visible{outline:3px solid var(--soleil);outline-offset:-3px}
 /* écrans très bas : panneaux resserrés, boutons d'action toujours visibles */
 .feuille>.rang{position:sticky;bottom:0;background:var(--papier)}
 @media (max-height:310px){.feuille{padding:7px 16px;gap:4px;max-height:calc(100% - 8px)}.feuille h2{font-size:19px}#fin-txt{display:none}#fin-total{font-size:25px}.etroite td{padding-block:0}.feuille button,.feuille select{min-height:40px;padding-block:5px}.choix{gap:0 24px}.choix label{min-height:40px}#aide .colonnes{font-size:12.5px;line-height:1.2}#aide .colonnes ul{gap:0}#aide .retour{top:6px}}

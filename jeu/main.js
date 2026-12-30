@@ -15,7 +15,7 @@ import * as pseudo from './pseudo.js';
 import * as enligne from './enligne.js';
 import { noterVol, meilleureDistance, proposer, rejouable, attente } from './scores.js';
 import { grouper, reunir, franchis, phrase } from './fanions.js';
-const VERSION = 'aea679a'; // numéro inscrit par publier.sh
+const VERSION = '7cf8e97'; // numéro inscrit par publier.sh
 if (VERSION === 'dev') hangar.toutOuvrir(); // en local, toutes les voiles, sellettes, couleurs et pilotes sont à disposition
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
@@ -169,7 +169,7 @@ for (const [id, k] of [['r-son', 'son'], ['r-vib', 'vib'], ['r-jauge', 'jauge']]
 $('r-mains').value = reglages.mains; $('r-mains').onchange = e => { reglages.mains = e.target.value; appliquer(); }; $('r-qualite').value = reglages.qualite; $('r-qualite').onchange = e => { reglages.qualite = e.target.value; appliquer(); qualite(); taille(); };
 const ouvrir = n => { etat = etat === 'accueil' ? 'accueil' : etat; ui.ecran(n); };
 $('b-hangar').onclick = () => { comptoir.ouvrir(); ouvrir('hangar'); }; $('quitter-hangar').onclick = () => { comptoir.fermer(); ui.ecran('accueil'); echanger(); };
-$('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); ouvrir('scores'); }; $('b-aide').onclick = () => ouvrir('aide'); $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; $('aide-vib').textContent = ''; pseudo.ouvrirReglages(echanger); ouvrir('reglages'); };
+$('b-scores').onclick = () => { carnet.ouvrir(mode, coupleDe(hangar.porte())); ouvrir('scores'); }; $('b-aide').onclick = () => { ouvrir('aide'); $('aide-txt').scrollTop = 0; }; $('b-reglages').onclick = () => { $('infos').textContent = `Version ${VERSION}. Affichage ${R.genre}, ${niv ? 'allégé' : 'pleine finesse'}. ${isSecureContext ? 'Installation possible à cette adresse.' : 'Installation impossible à cette adresse : il faut https ou localhost.'}`; $('aide-vib').textContent = ''; pseudo.ouvrirReglages(echanger); ouvrir('reglages'); };
 document.querySelectorAll('.retour').forEach(b => b.onclick = () => ui.ecran(b.dataset.vers || 'accueil')); $('b-credits').onclick = () => { ouvrir('credits'); $('credits').scrollTop = 0; }; document.querySelectorAll('.menu').forEach(b => b.onclick = accueil);
 $('m-arcade').onclick = () => lancer('arcade'); $('m-balade').onclick = () => lancer('balade'); $('b-pause').onclick = pause; $('reprendre').onclick = reprendre; $('recommencer').onclick = () => lancer(mode); $('rejouer').onclick = rejouer;
 $('recharger').onclick = () => reparer().catch(() => { $('infos').textContent = 'Pas de réseau : rien n’a été effacé.'; });
@@ -199,7 +199,7 @@ const echec = async e => {
 };
 
 async function demarrer() {
-  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-aea679a.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
+  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-7cf8e97.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
   await monter(); enligne.relireIdentite(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
   const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };

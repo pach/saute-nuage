@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#6fb0dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Saute-nuage">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="icon" href="img/icone-192.png">
-<link rel="stylesheet" href="style-aea679a.css"><script type="module" src="jeu-aea679a/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
+<link rel="stylesheet" href="style-7cf8e97.css"><script type="module" src="jeu-7cf8e97/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
 <body data-ecran="charge">
 <canvas id="jeu"></canvas>
 
@@ -38,7 +38,7 @@
 </section>
 
 <section id="aide" class="feuille" hidden><h2>Comment jouer</h2>
-  <div class="colonnes"><div>
+  <div class="colonnes"><div id="aide-txt" tabindex="0" role="group" aria-label="Règles du jeu">
     <p><b>Freins, à droite.</b> Glisse le pouce : les mains s’arrêtent sur quatre crans. Lève le pouce : bras hauts, tu files. Poids des mains pour chuter moins vite, mousquetons pour serrer le virage, sous les fesses pour l’arrondi final. Garde-les là une seconde et l’aile décroche : à moins d’une hauteur de pilote du sol, c’est un posé ; plus haut, un crash.</p>
     <p><b>Accélérer, à gauche.</b> Garde appuyé : premier barreau. Glisse le pouce vers le haut pour le deuxième : plus vite, mais tu descends plus, et l’aile peut se fermer dans les turbulences. Freine ensuite d’un coup : la vitesse devient de la hauteur.</p>
     <p><b>Te poser.</b> La cible rapporte le plus. Hors terrain, le vol compte sans bonus. Un crash coûte un quart du score et la distance ; l’orage te fait tout perdre.</p>
@@ -54,7 +54,7 @@
 
 <section id="scores" class="feuille" hidden>
   <div class="filtres"><h2>Scores</h2><div id="modes-scores" class="onglets"><button type="button" data-mode="arcade">Arcade</button><button type="button" data-mode="balade">Au gré du vent</button></div><div id="qui-scores" class="onglets"><button type="button" data-qui="moi">Mes vols</button><button type="button" data-qui="tous">Tout le monde</button></div></div>
-  <div class="filtres"><select id="couple-scores" aria-label="Voile et sellette"></select><div id="quand-scores" class="onglets"><button type="button" data-quand="jour">Aujourd’hui</button><button type="button" data-quand="semaine">Semaine</button><button type="button" data-quand="toujours">Tous les temps</button></div></div>
+  <div class="filtres"><select id="couple-scores" aria-label="Voile et sellette"></select><!-- Masqué tant que les joueurs sont peu nombreux. Pour le remettre : enlever hidden ici, et PERIODES dans serveur/convex/classements.js. --><div id="quand-scores" class="onglets" hidden><button type="button" data-quand="jour">Aujourd’hui</button><button type="button" data-quand="semaine">Semaine</button><button type="button" data-quand="toujours">Tous les temps</button></div></div>
   <div id="liste-scores" tabindex="0" aria-label="Résultats"><table id="table-scores"><thead><tr><th scope="col" id="col-rang">Place</th><th scope="col" id="col-pseudo">Pseudo</th><th scope="col" id="col-points">Points</th><th scope="col">Distance</th><th scope="col" id="col-date">Date</th></tr></thead><tbody id="lignes-scores"></tbody><tfoot id="ma-ligne"></tfoot></table></div>
   <p id="sans-score" role="status"></p><p id="ancien-record"></p><p id="etat-scores"></p>
   <button class="retour" type="button">Retour</button></section>
