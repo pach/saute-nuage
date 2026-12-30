@@ -112,7 +112,7 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     const g = sol(v.x), alt = v.h - g, bas = alt < 30 && m.pente(v.x, v.h) < 8, a = m.lireAir(v.x, v.h, t); v.air = a; const dOr = v.orage == null ? 1e9 : v.x - v.orage, asp = st01(330, 60, dOr) * Math.min(1, Math.max(0, alt - 25) / 60);
     v.msg = ''; for (const k of ['bulle', 'vent', 'aimant', 'sauf']) if (v[k] > 0) v[k] -= dt;
     v.b += (CRANS[cmd.frein].b - v.b) * Math.min(1, dt * 9); if (!cmd.acc) v.arme = true; v.acc += ((v.arme && cmd.frein < 3 ? BARREAUX[cmd.acc] : 0) - v.acc) * Math.min(1, dt * 5);
-    if (cmd.oreilles && (cmd.frein > 1 || v.dec || v.ferme > 0)) cmd.oreilles = false; v.ore += ((cmd.oreilles ? 1 : 0) - v.ore) * Math.min(1, dt * 4); // freiner fort rouvre les oreilles
+    if (cmd.oreilles && (v.dec || v.ferme > 0)) cmd.oreilles = false; v.ore += ((cmd.oreilles ? 1 : 0) - v.ore) * Math.min(1, dt * 4); // une aile fermée ou décrochée rouvre les oreilles, et rend les freins
     if (cmd.frein > 1) v.tfrein = v.reel; // lever le pouce au dernier moment ne gâche pas le posé
     // décrochage : mains sous les fesses trop longtemps, à toute hauteur ; hdec, la hauteur de chute, décide au sol entre posé et crash
     if (v.dec) { v.tdec += dt; v.hdec = Math.max(v.hdec, v.h0 - g); if (cmd.frein < 2 && v.tdec > .6) { v.rel += dt; if (v.rel > .35) { v.dec = false; v.tdec = 0; v.rel = 0; v.v = 70; v.sortie = v.reel; } } else v.rel = 0; v.msg = v.hdec > HOMME ? 'Décrochage : relâche les freins !' : 'Décroché près du sol, tiens bon !'; }
@@ -137,8 +137,8 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
     const vx = v.v * cos(v.th) + (v.vent > 0 ? 48 : 0) - asp * 22 + m.vent * 10 * st01(8, 50, alt); /* l'air emporte l'aile : elle dérive avec les thermiques penchés */ v.x += vx * dt; v.h -= v.vs * dt; v.zd += v.v * sin(v.th) * dt; v.zd *= 1 - Math.min(1, dt * (cmd.tourne ? .5 : 2.2));
     if (v.x < -1050) { v.x = -1050; if (cos(v.th) < 0 && v.cible == null) v.cible = Math.round(v.th / PI + 1) * PI; } if (v.reel < LIMITE) v.max = Math.max(v.max, v.x); v.deb += (((v.dec ? v.hdec <= HOMME : alt < 44 && a.pente < 8) ? 1 : 0) - v.deb) * Math.min(1, dt * 3.5);
     figures(dt, alt, a, vx); ramasser(dt);
-    if (!v.msg && sortie) v.msg = plonge ? 'Abattée : freine un peu !' : 'Ressource : prépare les freins'; if (!v.msg && v.spi > .3) v.msg = cmd.frein === 1 ? 'Le 360 ralentit...' : '360 engagé : poids des mains avant de lâcher';
-    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = alt < HOMME ? 'Tiens le frein jusqu’au sol' : 'Limite du décrochage : trop haut !'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (a.trouble > .3 && !cmd.frein && v.ore < .5) v.msg = 'Rouleaux : freine un peu, l’aile peut se fermer'; else if (a.trouble > .4 && cmd.frein < 2) v.msg = 'Air perturbé derrière la crête'; else if (alt < (cmd.oreilles ? 60 : 26) && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = 'Mousquetons pour te poser'; }
+    if (!v.msg && sortie) v.msg = cmd.oreilles ? `${plonge ? 'Abattée' : 'Ressource'} : lâche les oreilles !` : plonge ? 'Abattée : freine un peu !' : 'Ressource : prépare les freins'; if (!v.msg && v.spi > .3) v.msg = cmd.frein === 1 || cmd.oreilles ? 'Le 360 ralentit...' : '360 engagé : poids des mains avant de lâcher';
+    if (!v.msg) { if (asp > .05) v.msg = 'L’orage t’aspire, file !'; else if (v.orage != null && v.temps < regle.orage + 4) v.msg = 'L’orage arrive derrière toi !'; else if (v.temps > regle.orage - 10 && v.temps < regle.orage - 6) v.msg = 'Le ciel se charge...'; else if (cmd.frein === 3) v.msg = alt < HOMME ? 'Tiens le frein jusqu’au sol' : 'Limite du décrochage : trop haut !'; else if (v.tacc > .4) v.msg = 'L’aile s’agite, ralentis'; else if (a.trouble > .3 && !cmd.frein && v.ore < .5 && !cmd.oreilles) v.msg = 'Rouleaux : freine un peu, l’aile peut se fermer'; else if (a.trouble > .4 && cmd.frein < 2) v.msg = 'Air perturbé derrière la crête'; else if (alt < (cmd.oreilles ? 60 : 26) && v.x > 0 && !suivi.rasOk && cmd.frein < 2 && !v.acc) v.msg = cmd.oreilles ? 'Lâche les oreilles pour te poser' : 'Mousquetons pour te poser'; }
     contact(alt);
   }
 
@@ -175,11 +175,11 @@ export function creerVol(ix, mode, graine, dire, aile = NEUTRE) {
   // ---- pas fixes et gestes : de quoi refaire le vol à l'identique (rejeu.js)
   let n = 0; const journal = [];
   function avancer() { n++; pas(PAS, n * PAS); }
-  /** c : 0 à 3, cran de frein ; 4, 8 et 5, accélérateur au premier barreau, au deuxième, puis lâché ; 6 et 7, tourner tenu puis lâché ; 9 et 10, oreilles faites puis rouvertes. Noté avec son pas jusqu'à la fin du vol compté. */
+  /** c : 0 à 3, cran de frein ; 4, 8 et 5, accélérateur au premier barreau, au deuxième, puis lâché ; 6 et 7, tourner tenu puis lâché ; 9 et 10, oreilles faites puis rouvertes. Les oreilles prennent les deux mains : les freins remontent et ne répondent plus tant qu'elles sont faites. Noté avec son pas jusqu'à la fin du vol compté. */
   function geste(c) {
     const barreau = c === 4 ? 1 : c === 8 ? 2 : c === 5 ? 0 : null;
-    if (c < 4 ? cmd.frein === c : barreau != null ? cmd.acc === barreau : c === 6 ? cmd.tourne || v.ph !== 'vol' : c === 7 ? !cmd.tourne : c === 9 ? cmd.oreilles || v.ph !== 'vol' || v.dec || v.ferme > 0 || cmd.frein > 1 : !cmd.oreilles) return;
-    if (!v.fin && !v.remorque) journal.push([n, c]); if (c < 4) cmd.frein = c; else if (barreau != null) cmd.acc = barreau; else if (c === 6) presser(); else if (c === 7) lacher(); else { cmd.oreilles = c === 9; if (c === 9) dire('oreilles'); }
+    if (c < 4 ? cmd.frein === c || cmd.oreilles : barreau != null ? cmd.acc === barreau : c === 6 ? cmd.tourne || v.ph !== 'vol' : c === 7 ? !cmd.tourne : c === 9 ? cmd.oreilles || v.ph !== 'vol' || v.dec || v.ferme > 0 : !cmd.oreilles) return;
+    if (!v.fin && !v.remorque) journal.push([n, c]); if (c < 4) cmd.frein = c; else if (barreau != null) cmd.acc = barreau; else if (c === 6) presser(); else if (c === 7) lacher(); else { cmd.oreilles = c === 9; if (c === 9) { cmd.frein = 0; dire('oreilles'); } }
   }
 
   function pas(dt, t) { bouger(dt, t); v.zoom = zoomVers(v.zoom, v.h - sol(v.x), dt); }

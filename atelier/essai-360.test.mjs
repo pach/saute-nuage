@@ -34,6 +34,11 @@ test('décrochage en plein 360 : plus rien à payer ensuite', () => { const q = 
 test('un thermique le désengage doucement', () => { const q = engager(); q.air.th = 20; s(q.j, .5); assert.ok(q.v.spi > .5); s(q.j, 3); assert.equal(q.v.spi, 0); });
 test('rappuyer pendant la sortie n’évite pas l’abattée', () => { const q = engager(); q.j.geste(7); s(q.j, .3); q.j.geste(6); s(q.j, 2.5); assert.ok(q.dits.includes('ferme frontale')); });
 test('oreilles faites : pas de 360', () => { const q = haut(); q.j.geste(9); q.j.geste(6); s(q.j, 12); assert.equal(q.v.spi, 0); });
+test('oreilles faites : aucun message ne demande de freiner', () => {
+  const q = engager(); q.j.geste(7); q.j.geste(9); let n = 0; while (q.j.cmd.oreilles && n++ < 300) { q.j.avancer(); if (q.j.cmd.oreilles) assert.doesNotMatch(q.v.msg, /frein|mains|Mousquetons/i); }
+  assert.ok(q.dits.includes('ferme frontale'), 'bras hauts, l’abattée n’est pas retenue'); q.j.geste(1); assert.equal(q.j.cmd.frein, 1);
+  const bas = haut(); bas.v.h = bas.j.monde.sol(bas.v.x) + 50; bas.j.geste(9); s(bas.j, .1); assert.match(bas.v.msg, /oreilles/);
+});
 test('secours et treuil repartent de zéro', () => {
   const q = engager(); q.v.secours = 1; q.v.h = q.j.monde.sol(q.v.x) + 1; s(q.j, .1); assert.ok(q.dits.some(d => d.startsWith('secours'))); assert.ok(q.v.spi < .05); assert.equal(q.v.sort360, null);
   const t = engager({ mode: 'balade' }); t.v.h = t.j.monde.sol(t.v.x) - 1; s(t.j, .1); assert.ok(t.v.fin); t.j.treuiller(); assert.equal(t.v.spi, 0); assert.equal(t.v.sort360, null);
