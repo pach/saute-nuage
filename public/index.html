@@ -54,7 +54,7 @@
 
 <section id="scores" class="feuille" hidden>
   <div class="filtres"><h2>Scores</h2><div id="modes-scores" class="onglets"><button type="button" data-mode="arcade">Arcade</button><button type="button" data-mode="balade">Au gré du vent</button></div><div id="qui-scores" class="onglets"><button type="button" data-qui="moi">Mes vols</button><button type="button" data-qui="tous">Tout le monde</button></div></div>
-  <div class="filtres"><select id="couple-scores" aria-label="Voile et sellette"></select><div id="quand-scores" class="onglets"><button type="button" data-quand="jour">Aujourd’hui</button><button type="button" data-quand="semaine">Semaine</button><button type="button" data-quand="toujours">Tous les temps</button></div></div>
+  <div class="filtres"><select id="couple-scores" aria-label="Voile et sellette"></select><!-- Masqué tant que les joueurs sont peu nombreux. Pour le remettre : enlever hidden ici, et PERIODES dans serveur/convex/classements.js. --><div id="quand-scores" class="onglets" hidden><button type="button" data-quand="jour">Aujourd’hui</button><button type="button" data-quand="semaine">Semaine</button><button type="button" data-quand="toujours">Tous les temps</button></div></div>
   <div id="liste-scores" tabindex="0" aria-label="Résultats"><table id="table-scores"><thead><tr><th scope="col" id="col-rang">Place</th><th scope="col" id="col-pseudo">Pseudo</th><th scope="col" id="col-points">Points</th><th scope="col">Distance</th><th scope="col" id="col-date">Date</th></tr></thead><tbody id="lignes-scores"></tbody><tfoot id="ma-ligne"></tfoot></table></div>
   <p id="sans-score" role="status"></p><p id="ancien-record"></p><p id="etat-scores"></p>
   <button class="retour" type="button">Retour</button></section>
