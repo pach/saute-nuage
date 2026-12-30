@@ -56,10 +56,13 @@ export function annonce(txt, sorte = '') { const z = $('annonces'); let e = lot[
 export function effacerAnnonces() { for (const e of lot) { e.className = ''; e.textContent = ''; } }
 
 export const libelleAtterrissage = f => f.lieu === 'orage' ? 'vol perdu' : f.lieu ? `crash, −${Math.round(-f.bonus * 100)} %` : f.bonus ? `+${Math.round(f.bonus * 100)} %` : 'hors terrain';
+export const signe = n => (n < 0 ? '−' : '+') + Math.abs(n).toLocaleString('fr-FR');
+/** Le compte des points en Arcade : [nom, précision, points]. La somme fait le total. */
+export const comptePoints = (f, total) => [['Distance', `${nb(f.km, 2)} km${f.lieu ? ', non validée' : ''}`, f.distance], ['Figures et plumes', `${f.figures} et ${f.plumes}`, Math.round(f.pts)], ['Atterrissage', libelleAtterrissage(f), total - f.distance - Math.round(f.pts)]];
 export function fin(jeu, neuf) {
   const f = jeu.v.fin, arcade = jeu.v.mode === 'arcade'; poser($('fin-titre'), f.titre); $('fin-titre').className = f.ok ? 'bien' : 'mal'; poser($('fin-txt'), f.txt);
-  poser($('fin-total'), arcade ? f.total + ' points' : nb(f.km, 2) + ' km'); const l = arcade ? [['Distance', `${nb(f.km, 2)} km${f.valide ? '' : ', non validée'}`, f.distance], ['Figures et plumes', `${f.figures} et ${f.plumes}`, Math.round(f.pts)], ['Atterrissage', libelleAtterrissage(f), f.total - f.distance - Math.round(f.pts)]] : [['Temps de vol', temps(f.temps), ''], ['Plumes', String(f.plumes), ''], ['Figures', String(f.figures), ''], ...(f.valide ? [] : [['Record', f.ok ? 'vol au treuil, non compté' : 'distance non validée', '']])];
-  $('fin-lignes').replaceChildren(...l.map(q => { const tr = document.createElement('tr'); q.forEach((t, i) => { const c = document.createElement(i ? 'td' : 'th'); c.textContent = typeof t === 'number' ? (t < 0 ? '−' : '+') + Math.abs(t) : t; tr.append(c); }); return tr; }));
+  poser($('fin-total'), arcade ? f.total + ' points' : nb(f.km, 2) + ' km'); const l = arcade ? comptePoints(f, f.total) : [['Temps de vol', temps(f.temps), ''], ['Plumes', String(f.plumes), ''], ['Figures', String(f.figures), ''], ...(f.valide ? [] : [['Record', f.ok ? 'vol au treuil, non compté' : 'distance non validée', '']])];
+  $('fin-lignes').replaceChildren(...l.map(q => { const tr = document.createElement('tr'); q.forEach((t, i) => { const c = document.createElement(i ? 'td' : 'th'); c.textContent = typeof t === 'number' ? signe(t) : t; tr.append(c); }); return tr; }));
   poser($('fin-bourse').lastChild, f.plumes ? `+${f.plumes}, ${plumes()} au hangar` : `${plumes()} au hangar`); voir($('fin-record'), neuf); poser($('rejouer'), arcade ? 'Rejouer' : 'Redécoller au treuil'); ecran('fin');
 }
 

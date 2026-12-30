@@ -14,9 +14,11 @@ function lire() {
   for (const c of COUPLES) { for (const m of MODES) { const l = objet(lu[m])[c], bons = Array.isArray(l) ? l.filter(lisible) : []; if (bons.length) d[m][c] = bons; } const q = objet(lu.distances)[c]; if (lisible(q)) d.distances[c] = q; }
   return d;
 }
+/** Le compte des points d'un vol, gardé avec son résultat. Même forme que celui du serveur (verification.js). */
+const detailDe = f => ({ km: Math.round(f.km * 1000) / 1000, distance: f.distance, pts: Math.round(f.pts), figures: f.figures, plumes: f.plumes, bonus: f.bonus, lieu: f.lieu });
 /** Range un vol fini. place : 1 à 5, ou 0 s'il n'est pas gardé ; à égalité, le premier arrivé reste devant. */
 export function noterVol(mode, couple, fin, date = Date.now()) {
-  const r = { points: mode === 'arcade' ? fin.total : 0, metres: Math.round(fin.km * 1000), valide: fin.valide, temps: fin.temps, date, couple, regles: REGLES };
+  const r = { points: mode === 'arcade' ? fin.total : 0, metres: Math.round(fin.km * 1000), valide: fin.valide, temps: fin.temps, date, couple, regles: REGLES, ...(mode === 'arcade' && Number.isFinite(fin.pts) && { detail: detailDe(fin) }) };
   if (fin.lieu === 'orage' || (mode === 'balade' && !fin.valide) || !valeur(mode, r)) return { place: 0, record: false };
   const d = lire(), l = d[mode][couple] ??= [], n = l.filter(q => valeur(mode, q) >= valeur(mode, r)).length, loin = mode === 'arcade' && r.valide && r.metres > (d.distances[couple]?.metres ?? 0);
   if (n < GARDES) { l.splice(n, 0, r); l.length = Math.min(l.length, GARDES); } if (loin) d.distances[couple] = r; if (n < GARDES || loin) memoire.ecrire(CLE, d);

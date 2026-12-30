@@ -1,9 +1,9 @@
 // Lecture des classements. Les lignes sont déjà rangées par l'index par_rang : aucun calcul, et une réponse commune à tous, donc gardée en cache.
-import { v } from 'convex/values'; import { query } from './_generated/server.js'; import { chercherJoueur, refuser } from './commun.js'; import { mode } from './schema.js';
+import { v } from 'convex/values'; import { query } from './_generated/server.js'; import { chercherJoueur, refuser } from './commun.js'; import { mode, detail } from './schema.js';
 const PREMIERS = 100, RANG_MAXI = 1000, FLATTEUR = 20, QUAND = { t: 'toujours', s: 'semaine', j: 'jour' }, ORDRE = ['toujours', 'semaine', 'jour'];
 const PERIODES = ['toujours']; // celles que le panneau de fin annonce. Jour et semaine restent enregistrés, mais masqués : les remettre ici et dans index.html (quand-scores)
 const mesureDe = m => m === 'arcade' ? 'points' : 'distance', filtre = { periode: v.string(), mode, couple: v.string() };
-const ligne = { pseudo: v.string(), couple: v.string(), points: v.number(), metres: v.number() }, montrer = (l, rang) => ({ rang, pseudo: l.pseudo, couple: l.aile, points: l.points, metres: l.metres });
+const ligne = { pseudo: v.string(), couple: v.string(), points: v.number(), metres: v.number(), detail: v.optional(detail) }, montrer = (l, rang) => ({ rang, pseudo: l.pseudo, couple: l.aile, points: l.points, metres: l.metres, detail: l.detail });
 /** Du premier au dernier, sans les lignes masquées. */
 export const ranger = (ctx, { periode, mode, couple }, mesure = mesureDe(mode)) => ctx.db.query('meilleurs').withIndex('par_rang', q => q.eq('periode', periode).eq('mode', mode).eq('couple', couple).eq('mesure', mesure).eq('masque', false)).order('desc');
 export const maLigne = (ctx, joueur, { periode, mode, couple }, mesure = mesureDe(mode)) => ctx.db.query('meilleurs').withIndex('par_joueur', q => q.eq('joueur', joueur).eq('periode', periode).eq('mode', mode).eq('couple', couple).eq('mesure', mesure)).unique();
