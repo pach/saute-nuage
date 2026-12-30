@@ -36,3 +36,14 @@ Dans `serveur/`, après `npm install` : `npx convex dev` pour l'essai, `npm run 
 **Modérer :** dans le tableau de bord Convex, base de production, Functions, puis Run function. `moderation:masquerJoueur` cache un joueur et tous ses résultats ; `moderation:masquerScore` cache un seul vol. `masque: false` les remet. Les mots interdits dans les pseudos sont dans la variable `MOTS_INTERDITS` du serveur, jamais dans ce dépôt.
 
 **Quotas :** à relire de temps en temps dans le tableau de bord (Usage). Le premier atteint devrait être celui des lectures et écritures de la base.
+
+## Proposer une modification
+Les idées et corrections sont les bienvenues. Duplique le dépôt sur GitHub (« fork »), fais ta modification, lance les essais, puis ouvre une « pull request ». Pour un gros changement, ouvre d'abord une « issue » pour en parler. En proposant une modification, tu acceptes les conditions de la partie « Contributions » de la [licence](LICENSE.md).
+
+## Licence
+Copyright 2026 pach. Le code, les images et les textes sont sous licence [PolyForm Strict 1.0.0, avec une autorisation pour les contributions](LICENSE.md). Le code source est disponible, mais ce n'est pas une licence open source.
+
+- **Permis :** jouer, lire le code, le modifier pour proposer un changement au projet.
+- **Interdit sans autorisation écrite :** tout usage commercial, toute redistribution du jeu ou d'une version modifiée, toute réutilisation dans un autre projet.
+
+Ce résumé ne remplace pas la licence. Pour demander une autorisation, ouvre une [issue](https://github.com/pach/saute-nuage/issues).
