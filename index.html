@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#6fb0dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Saute-nuage">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icone-192.png"><link rel="icon" href="img/icone-192.png">
-<link rel="stylesheet" href="style-ae274ee.css"><script type="module" src="jeu-ae274ee/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
+<link rel="stylesheet" href="style-b545ea8.css"><script type="module" src="jeu-b545ea8/main.js" onerror="if(!/neuf/.test(location.search))location.replace('?neuf='+Date.now())"></script></head>
 <body data-ecran="charge">
 <canvas id="jeu"></canvas>
 
@@ -53,8 +53,8 @@
     <dl class="bareme"><div><dt>Distance</dt><dd>100 par km</dd></div><div><dt>Plume</dt><dd>5</dd></div><div><dt>Plume dorée</dt><dd>40</dd></div><div><dt>Plume d’or</dt><dd>100</dd></div><div><dt>Wingover</dt><dd>40</dd></div><div><dt>Spirale</dt><dd>50</dd></div><div><dt>Vol de pente</dt><dd>50</dd></div><div><dt>Crête frôlée</dt><dd>60</dd></div><div><dt>Au ras des câbles</dt><dd>80</dd></div><div><dt>Sous les câbles</dt><dd>120</dd></div><div><dt>Ressource</dt><dd>30 à 80</dd></div><div><dt>Au nuage</dt><dd>28 à 53</dd></div><div><dt>Rase-mottes</dt><dd>25, puis 22/s</dd></div></dl>
     <p><b>Enchaîner.</b> Une nouvelle figure moins de 6 secondes après la précédente fait monter le multiplicateur, de ×2 à ×5. Il vaut pour les figures et les plumes. Les plumes le font durer.</p>
     <p><b>Varier.</b> Une figure déjà faite parmi les cinq dernières rapporte moitié moins, puis encore moitié moins, jusqu’à un dixième.</p>
-    <p><b>L’atterrissage</b> ajoute ou retire une part de ce total. Avalé par l’orage, tu perds tout.</p>
-    <dl class="bareme"><div><dt>En plein dans la cible</dt><dd>+50 %</dd></div><div><dt>Posé au sommet</dt><dd>+30 %</dd></div><div><dt>Sur la cible</dt><dd>+25 %</dd></div><div><dt>Ailleurs sur le terrain</dt><dd>+10 %</dd></div><div><dt>Arrondi parfait, en plus</dt><dd>+10 %</dd></div><div><dt>Hors terrain</dt><dd>0 %</dd></div><div><dt>Crash</dt><dd>−25 %</dd></div></dl>
+    <p><b>L’atterrissage</b> multiplie ce total. L’arrondi parfait s’ajoute au coefficient : en plein dans la cible, ×1,6.</p>
+    <dl class="bareme large"><div><dt>En plein dans la cible</dt><dd>+50 % (×1,5)</dd></div><div><dt>Posé au sommet</dt><dd>+30 % (×1,3)</dd></div><div><dt>Sur la cible</dt><dd>+25 % (×1,25)</dd></div><div><dt>Ailleurs sur le terrain</dt><dd>+10 % (×1,1)</dd></div><div><dt>Arrondi parfait, en plus</dt><dd>+10 % (+0,1)</dd></div><div><dt>Hors terrain</dt><dd>0 % (×1)</dd></div><div><dt>Crash</dt><dd>−25 % (×0,75)</dd></div><div><dt>Avalé par l’orage</dt><dd>−100 % (×0)</dd></div></dl>
   </div><ul>
     <li><i data-objet="b-bulle" data-z=".32"></i>Bulle d’air chaud, tu montes</li><li><i data-objet="b-vent" data-z=".32"></i>Grosse rafale qui te pousse</li><li><i data-objet="b-secours" data-z=".32"></i>Secours : s’ouvre seul et te sauve d’un crash</li><li><i data-objet="b-aimant" data-z=".32"></i>Aimant à plumes</li><li><i data-objet="b-eclaircie" data-z=".32"></i>Éclaircie, l’orage recule</li><li><i data-objet="b-or" data-z=".32"></i>Plume d’or, 100 points</li>
   </ul></div><button class="retour" type="button">Retour</button></section>
