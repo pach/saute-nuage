@@ -15,7 +15,7 @@ import * as pseudo from './pseudo.js';
 import * as enligne from './enligne.js';
 import { noterVol, meilleureDistance, proposer, rejouable, attente } from './scores.js';
 import { grouper, reunir, franchis, phrase } from './fanions.js';
-const VERSION = '1346af9'; // numéro inscrit par publier.sh
+const VERSION = 'aea679a'; // numéro inscrit par publier.sh
 if (VERSION === 'dev') hangar.toutOuvrir(); // en local, toutes les voiles, sellettes, couleurs et pilotes sont à disposition
 const { $, reglages } = ui, Q = new URLSearchParams(location.search), toucher = matchMedia('(pointer: coarse)').matches;
 
@@ -113,16 +113,17 @@ function pleinEcran() { if (!toucher || document.fullscreenElement || matchMedia
 let verrou = null; async function veille() { try { if (!verrou || verrou.released) verrou = await navigator.wakeLock?.request('screen'); } catch { /* écran non maintenu */ } }
 
 // ---- commandes
-const crans = n => { n = clamp(n, 0, 3); if (n === jeu.cmd.frein) return; jeu.geste(n); ui.cran(n); son.vibrer(n === 3 ? 50 : 30); };
+let retenu = 0; // cran demandé pendant les oreilles, freins indisponibles : pris dès qu'elles se rouvrent
+const crans = n => { n = clamp(n, 0, 3); retenu = jeu.cmd.oreilles ? n : 0; if (jeu.cmd.oreilles || n === jeu.cmd.frein) return; jeu.geste(n); ui.cran(n); son.vibrer(n === 3 ? 50 : 30); };
 /** Accélérateur : 0 lâché, 1 premier barreau, 2 deuxième. */
 const barreau = n => { if (n === jeu.cmd.acc) return; if (n) son.ouvrir(); if (n && jeu.cmd.acc) son.vibrer(30); jeu.geste([5, 4, 8][n]); ui.barreau(n); };
 /** Oreilles faites tant que le bouton est tenu. */
-const oreilles = oui => { const avant = jeu.cmd.oreilles; jeu.geste(oui ? 9 : 10); if (jeu.cmd.oreilles === avant) return; ui.oreilles(oui); son.vibrer(30); };
+const oreilles = oui => { const avant = jeu.cmd.oreilles, cran = jeu.cmd.frein; jeu.geste(oui ? 9 : 10); if (jeu.cmd.oreilles === avant) return; if (oui) retenu = cran; ui.oreilles(oui); ui.cran(jeu.cmd.frein); son.vibrer(30); };
 let doigt = null, pied = null; const touches = new Set(); // pied : le doigt sur l'accélérateur ; touches : celles du clavier qui accélèrent
-function relacher() { if (jeu) { for (const c of [5, 7, 10, 0]) jeu.geste(c); ui.cran(0); } doigt = pied = null; touches.clear(); ui.barreau(0); ui.oreilles(false); for (const k of ['tourner', 'oreilles']) $(k).classList.remove('bas'); }
+function relacher() { if (jeu) { for (const c of [5, 7, 10, 0]) jeu.geste(c); ui.cran(0); } doigt = pied = null; retenu = 0; touches.clear(); ui.barreau(0); ui.oreilles(false); for (const k of ['tourner', 'oreilles']) $(k).classList.remove('bas'); }
 {
   const z = $('zone-frein'), pas = () => clamp(innerHeight * .1, 28, 44);
-  z.addEventListener('pointerdown', e => { if (doigt || etat !== 'jeu') return; e.preventDefault(); z.setPointerCapture(e.pointerId); const b = $('jauge').getBoundingClientRect(); if (e.clientX > b.left - 14 && e.clientX < b.right + 14 && e.clientY > b.top - 10) crans(Math.floor((e.clientY - b.top) / b.height * 4)); doigt = { id: e.pointerId, y: e.clientY, n: jeu.cmd.frein }; });
+  z.addEventListener('pointerdown', e => { if (doigt || etat !== 'jeu') return; e.preventDefault(); z.setPointerCapture(e.pointerId); const b = $('jauge').getBoundingClientRect(); if (e.clientX > b.left - 14 && e.clientX < b.right + 14 && e.clientY > b.top - 10) crans(Math.floor((e.clientY - b.top) / b.height * 4)); doigt = { id: e.pointerId, y: e.clientY, n: retenu || jeu.cmd.frein }; });
   z.addEventListener('pointermove', e => { if (doigt?.id !== e.pointerId || etat !== 'jeu') return; const n = doigt.n + Math.round((e.clientY - doigt.y) / pas()); crans(n); if (n < 0 || n > 3) { doigt.n = clamp(n, 0, 3); doigt.y = e.clientY; } }); // en butée, le doigt repart de là
   const fin = e => { if (doigt?.id !== e.pointerId) return; doigt = null; crans(0); }; z.addEventListener('pointerup', fin); z.addEventListener('pointercancel', fin);
   const tenir = (id, oui, non) => { const b = $(id); b.addEventListener('pointerdown', e => { if (etat !== 'jeu') return; e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('bas'); oui(); }); for (const k of ['pointerup', 'pointercancel']) b.addEventListener(k, () => { if (!b.classList.contains('bas')) return; b.classList.remove('bas'); non(); }); };
@@ -150,6 +151,7 @@ function boucle(ms) {
   requestAnimationFrame(boucle); const reel = ms - avant; avant = ms; if (etat === 'charge' || !scene) return; const dt = Math.min(.1, reel / 1000);
   if (etat === 'accueil') for (let reste = dt; reste > 0; reste -= 1 / 45) flotter(Math.min(reste, 1 / 45));
   if (etat === 'jeu') { const loin = jeu.v.max; horloge.avancer(dt); if (!jeu.v.remorque) franchis(fanions, loin, jeu.v.max).forEach(saluer); scene.camera(horloge.vue, jeu.monde, dt); const p = scene.foudre(jeu.v, dt); if (p != null) son.tonnerre(p); }
+  if (etat === 'jeu' && retenu && !jeu.cmd.oreilles) crans(retenu); // oreilles rouvertes, par le pouce ou par une fermeture : le frein encore tenu agit
   if (etat === 'jeu' || etat === 'accueil') { if (jeu.cmd.frein !== +$('jauge').dataset.cran) ui.cran(jeu.cmd.frein); }
   peindre();
   if (etat === 'jeu') { if (ms - hudT > 120) { hudT = ms; ui.hud(jeu); } if (jeu.v.ph === 'vol') son.voler(jeu.v); const f = jeu.v.fin; if (f && !finVue && jeu.v.tl > (f.ok ? 2.4 : f.lieu === 'orage' ? 1.3 : jeu.v.roule ? 3.2 : 2.5)) { finVue = true; relacher(); encaisser(); $('fin').dataset.cote = scene.ecran(jeu.v.x, 0)[0] < W / 2 ? 'droit' : 'gauche'; ui.fin(jeu, !jeu.essai && noterVol(mode, jeu.couple, f).record); annoncerRang(publier(f)); } }
@@ -197,7 +199,7 @@ const echec = async e => {
 };
 
 async function demarrer() {
-  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-1346af9.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
+  appliquer(); qualite(); avance(.03); const r = await fetch('img/index-aea679a.json', { cache: 'no-cache' }); if (!r.ok) throw new Error('index ' + r.status); ix = await r.json(); $('titre').src = `img/titre.webp?v=${ix.v}`; ui.preparer(ix, `img/objets.webp?v=${ix.v}`); comptoir.preparer(ix, `img/etal.webp?v=${ix.v}`, p => habiller(p));
   await monter(); enligne.relireIdentite(); accueil(); try { sessionStorage.removeItem('saute-nuage.repare'); } catch { /* sans importance */ } $('attente').classList.add('fini'); requestAnimationFrame(boucle);
   // la tenue portée est gardée pour les vols sans réseau, même après une mise à jour
   const retenir = () => { const p = planchesDe(hangar.porte()); for (const n of [...[...p.voile, ...p.pilote].map(n => n + '.webp'), nomTenue(hangar.porte(), 'voile') + '.json', nomTenue(hangar.porte(), 'pilote') + '.json']) fetch(`img/${n}?v=${ix.v}`).catch(() => {}); };
